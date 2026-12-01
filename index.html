@@ -1058,9 +1058,20 @@ $('#cSave').onclick=()=>{cfg={...cfg,nifty:niftyTpl($('#cNifty').value),url:$('#
   $('#modal').classList.remove('on');boot()};
 $('#cDemo').onclick=()=>{$('#modal').classList.remove('on');demoData();render();$('#demoBadge').style.display='inline'};
 
+// Supabase ส่งได้ครั้งละไม่เกิน 1,000 แถว — ตารางที่โตเกินนั้น (milestones เกิน 1,000 ตั้งแต่ ปลาย พ.ย. 69)
+// ต้องดึงทีละหน้า ไม่งั้นแผนที่ลงใหม่ล่าสุดจะหายจากบอร์ดทั้งที่บันทึกแล้ว
+async function selAll(table,order){
+  const out=[];
+  for(let from=0;;from+=1000){
+    const {data,error}=await sb.from(table).select('*').order(order,{ascending:true}).range(from,from+999);
+    if(error)return {data:out.length?out:null,error};
+    out.push(...(data||[]));
+    if(!data||data.length<1000)return {data:out};
+  }
+}
 async function loadAll(){
   const [{data:js},{data:ps},{data:ms},{data:sup},{data:sm},{data:pat},{data:wos},{data:sl}]=await Promise.all([
-    sb.from('jobs').select('*'),sb.from('procurement').select('*'),sb.from('milestones').select('*'),
+    selAll('jobs','job_id'),selAll('procurement','job_id'),selAll('milestones','id'),
     sb.from('suppliers').select('*'),sb.from('step_master').select('*'),
     sb.from('patterns').select('*'),sb.from('work_orders').select('*'),
     sb.from('sales_links').select('*')]);
