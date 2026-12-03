@@ -1082,7 +1082,7 @@ async function loadAll(){
     SUPCODE={};sup.forEach(r=>{if(r.share_code)SUPCODE[r.share_code]=r.name});
     provisionSupCodes(sup)}
   if(sm&&sm.length)STEPMASTER=sm.sort((a,b)=>a.sort-b.sort);
-  JOBS={};(js||[]).forEach(j=>JOBS[j.job_id]=j);
+  JOBS={};(js||[]).forEach(j=>{j.sale_name=saleNorm(j.sale_name,j.name);JOBS[j.job_id]=j});   // ชื่อเซลจัดให้เป็นชุดเดียวกัน (งานเก่าที่เก็บไว้ก็ด้วย)
   PROC={};(ps||[]).forEach(p=>PROC[p.job_id]=p);
   MS={};(ms||[]).forEach(m=>{(MS[m.job_id]=MS[m.job_id]||[]).push(m)});
   render();
@@ -1154,6 +1154,22 @@ function gvizRows(gid){
     document.head.appendChild(sc);
   });
 }
+// ชื่อเซลจริงของงาน: ข้อความ "ทีมขาย : อีเมล" ในชื่องาน > "Merch - ชื่อ -" ต้นชื่องาน > ช่องเซลของ Nifty
+// งาน GSC ไม่มีช่องเซลในชีท raw (ชื่ออยู่ในชื่องาน) · admin@ = คนเปิดงานแทน ไม่ใช่เซล · การ์ตูนลาออกแล้ว → อื่นๆ
+function saleNorm(raw,name){
+  const nm=name||'';
+  const t=(nm.match(/ทีมขาย\s*:\s*([^\s]+)/)||[])[1];
+  const m=(nm.match(/^\s*(?:\[merchmaker\])?\s*m[er]+r?ch\s*-\s*([A-Za-zก-๙]+)/i)||[])[1];
+  const r=(raw||'').trim(), sys=!r||/^admin@|^sale\.|@example\.|@mail\.com$/i.test(r);
+  const s=t||m||(sys?'':r); if(!s)return '';
+  const x=s.toLowerCase().replace(/^\*/,'');
+  if(/pear/.test(x))return 'Lugpear';
+  if(/^elle\b|elle\.merch/.test(x))return 'Elle';
+  if(/^gam\b|gam\.merch/.test(x))return 'Gam';
+  if(/^pech\b/.test(x))return 'เพชร';
+  if(/cartoon|wannaphon|การ์ตูน/.test(x))return 'อื่นๆ';
+  return s.includes('@')?s.split('@')[0]:s.replace(/^\*/,'');
+}
 const JOBCOLS=['job_id','board','name','nifty_status','tags','so_no','opened_at','due_date','sale_name','customer','image_url'];
 function jobRow(j){const o={};JOBCOLS.forEach(k=>{if(j[k]!==undefined&&j[k]!=='')o[k]=j[k]});o.job_id=j.job_id;return o}
 async function buildRawIndex(){
@@ -1163,7 +1179,7 @@ async function buildRawIndex(){
   const [md,gsc]=await Promise.all([fetchCsv(cfg.gid1),fetchCsv(cfg.gid2)]);
   md.slice(1).forEach(r=>{const id=(r[1]||'').trim();if(!id)return;
     idx[id]={job_id:id,board:'MD&SAN',name:r[2]||'',nifty_status:r[3]||'',so_no:r[4]||'',
-      opened_at:iso(parseDate(r[5],false)),due_date:iso(parseDate(r[6],false)),sale_name:r[7]||'',
+      opened_at:iso(parseDate(r[5],false)),due_date:iso(parseDate(r[6],false)),sale_name:saleNorm(r[7],r[2]),
       image_url:r[9]||'',customer:r[14]||'',tags:r[22]||''}});
   const h=gsc[0],gi=n=>h.indexOf(n);
   const iD=gi('Completed'),iF=gi('Created At'),iG=gi('Due Date'),iL=gi('07-PS-ประเภทสินค้า'),
@@ -1174,7 +1190,7 @@ async function buildRawIndex(){
     const tags=[r[iP]||'',r[iL]||'',r[iY]||''].filter(Boolean).join(', ')+(((r[iP]||'').includes('สต็อก'))?', เบิกสต็อก':'');
     idx[id]={job_id:id,board:'GSC',task_id:(r[0]||'').trim(),name:r[iC_]||r[2]||'',nifty_status:done?'เสร็จสิ้น [GSC]':'กำลังทำ [GSC]',
       so_no:r[iM]||'',opened_at:iso(parseDate(r[iF],false)),
-      due_date:iso(parseDate(r[iG],false)||parseDate(r[iQ],true)),sale_name:'',
+      due_date:iso(parseDate(r[iG],false)||parseDate(r[iQ],true)),sale_name:saleNorm('',r[iC_]||r[2]),
       image_url:r[iAH]||'',customer:r[iU]||'',tags}});
   RAWIDX=idx;return idx;
 }
