@@ -2791,8 +2791,19 @@ function cmOf(w,r,which){
   const inch=parseFloat(which==='chest'?r.chest_in:r.len_in);
   return inch?(Math.round(inch*2.54*10)/10)+' ซม.':'';}
 function thFull(d){if(!d)return'-';const x=D(d);return `${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}/${x.getFullYear()}`}
+// ชื่อไฟล์ PDF ตอนพิมพ์/บันทึก = ชื่อแท็บ → "[ใบสั่งงาน] เลขงาน ชื่องาน" (ชื่อเรียกสั้นก่อน ไม่มีก็ตัดรหัสออก) ตัดที่ 50 ตัวอักษร
+const WO_NAME_MAX=50;
+function woFileTitle(w){
+  const j=JOBS[w.job_id]||{};
+  let n=nickOf(w.job_id)||designNorm(w.job_name||j.name||'');
+  n=n.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
+  if(n.length>WO_NAME_MAX)n=n.slice(0,WO_NAME_MAX).trim()+'…';
+  return `[ใบสั่งงาน] ${w.job_id}${n?' '+n:''}`;
+}
+window.addEventListener('afterprint',()=>{if(!document.body.classList.contains('woview'))document.title='Procurement Planner'});
 function renderWOPrint(w){
   const j=JOBS[w.job_id]||{};
+  document.title=woFileTitle(w);
   const im=w.main_image||'';
   const imHtml=im?`<img src="${esc(im)}">`:`<div style="max-width:340px;height:300px;margin:0 auto">${shirtBox(w.pattern_key,w.shirt_color)}</div>`;
   // โชว์ทุกไซส์ของแพทเทิร์นเสมอ ไซส์ที่ไม่สั่ง = 0 (ห้ามโดดไซส์ ช่างจะสับสน)
