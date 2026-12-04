@@ -793,7 +793,11 @@ function groupLabel(k){return 'ออเดอร์ '+(k||'')}
 const SZRE='(?:6XL|5XL|4XL|3XL|2XL|XXL|XL|XS|SS|S|M|L)';
 function designNorm(nm){      // ตัดไซส์/จำนวน/รหัสออก เหลือ "แบบ+สี" ที่ใช้แยกงานที่รันคนละรอบ
   let x=nm||'';
+  // สีจริงบางทีอยู่ในช่องลูกค้า "ยิมดีแบงค็อก (สีส้ม)" ส่วนชื่อสินค้าเขียนแค่ "สีพิเศษ" → เก็บสีนั้นไว้ก่อนตัดช่องลูกค้าทิ้ง
+  const head=(x.match(/^(.*?)\/(?:SO\d{6,})\//)||[])[1]||'';
+  const custCol=(head.match(/\((สี[^()]{1,20})\)/)||[])[1]||'';
   x=x.replace(/^.*?\/(?:SO\d{6,})\//,'');
+  if(custCol&&!x.includes(custCol))x=custCol+' '+x;
   x=x.replace(/MPD\d+-\d+|CO\d+|CT-\d+|SO\d+/g,'');
   x=x.replace(/\[[^\]]*\]|\(ref:[^)]*\)/g,'');
   x=x.replace(/\d{4}[A-Z]{2,4}\d{2,6}(?:-\w+)?/g,'');
@@ -1238,7 +1242,8 @@ function renderInbox(){
   const ibGroups=()=>{           // รวมงานเข้าเป็น "รายการ" แบบเดียวกับหน้ารอลงแผน
     const g={},ord=[];
     INBOX.forEach(r=>{
-      const k=r.job_id?(grouped?designKey(r.job_id):r.job_id):('t:'+r.id);
+      // ชื่องานจากชีท raw ยังไม่มา = จับกลุ่มตามข้อความไลน์เดียวกัน (เซลส่งหลายเลขในข้อความเดียว) แทนการแตกเป็นทีละเลข
+      const k=r.job_id?(grouped?designKey(r.job_id):'msg:'+(r.text||r.job_id)+'|'+(r.created_by||'')+'|'+String(r.created_at||'').slice(0,16)):('t:'+r.id);
       if(!g[k]){g[k]={key:k,rows:[]};ord.push(g[k])}
       g[k].rows.push(r)});
     return ord};
@@ -1248,10 +1253,10 @@ function renderInbox(){
     if(IBEDIT&&rows.some(r=>r.id===IBEDIT))return rows.map(r=>row(r,false)).join('');
     const a=ageTxt(rows.map(r=>r.created_at).sort()[0]);
     const inf=ids.length?todoInfo(ids):null;
-    const ttl=(grouped?designNorm(jobName(ids[0])):'')||ids[0]||'(ว่าง)';
+    const ttl=(grouped?designNorm(jobName(ids[0])):(rows[0].text||'').slice(0,60))||ids[0]||'(ว่าง)';
     return `<div class="ibRow">
       <div class="ibMain" data-x="${rows[0].id}" title="กดเพื่อไปที่การ์ดงานในหน้ารอลงแผน"><b>${esc(ttl)}</b>
-        <small>${ids.length} ไซส์${inf&&inf.qty?` · <b>${inf.qty.toLocaleString()} ตัว</b>`:''} · <span class="pill ${a.c}">${a.t}</span></small></div>
+        <small>${grouped?ids.length+' ไซส์':ids.length+' เลขงาน · กำลังอ่านชื่องาน…'}${inf&&inf.qty?` · <b>${inf.qty.toLocaleString()} ตัว</b>`:''} · <span class="pill ${a.c}">${a.t}</span></small></div>
       </div>`};
   el.innerHTML=`<div class="supbox ibBox">
     <h2>📥 งานเข้า ${INBOX.length?`<span class="cnt" style="background:var(--warn-bg);color:var(--warn-ink)">${INBOX.length}</span>`:''}
