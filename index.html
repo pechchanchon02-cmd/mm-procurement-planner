@@ -1868,7 +1868,7 @@ function todoGroups(){
       :pending?msgKey(it.txt,it.by,it.at,it.id)
       :designKey(it.id)+(cc?' ‖ '+cc:col?' ‖ '+col:'');
     (g[k]=g[k]||{key:k,items:[],due:null,txt:'',pending:!tag&&pending}).items.push(it);
-    const j=JOBS[it.id]||{};
+    const j=jobRec(it.id);
     if(j.due_date&&(!g[k].due||j.due_date<g[k].due))g[k].due=j.due_date;
     if(!g[k].txt&&it.txt)g[k].txt=it.txt;
   });
