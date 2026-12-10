@@ -679,7 +679,7 @@ let cfg=Object.assign({sheet:'1eUSTzd-VUwyxQnEz1zCdHx2YkqJTClwC2pY9zLD7aoY',gid1
   who:'',l1:7,l2:5,l3:4},JSON.parse(store.get()||'{}'));
 const FIRSTRUN=!store.get();
 let sb=null,DEMO=false;
-let JOBS={},PROC={},MS={},RAWIDX=null;   // MS: job_id -> [milestones]
+let JOBS={},PROC={},MS={},RAWIDX=null,NJ={};   // MS: job_id -> [milestones]
 const STEP_DEFAULTS=[
  {mkey:'fabric_pay',label:'สั่งผ้า',category:'ผ้า',default_supplier:'TSK',sort:10},
  {mkey:'fabric_in',label:'ผ้าเข้าโรงตัด',category:'ผ้า',default_supplier:'',sort:20},
@@ -784,8 +784,11 @@ function imgOf(id){const p=PROC[id]||{},j=JOBS[id]||{};
   if(/drive\.google\.com\/drive\/folders/.test(u))return'';   // ลิงก์โฟลเดอร์ แสดงไม่ได้
   return u;}
 /* ---- กรุ๊ปงาน: งานชุดเดียวกัน = SO เดียวกัน + แบบ(รหัสสินค้า)เดียวกัน · ซอยเป็นเลขงานตามไซส์ ---- */
+// ข้อมูลงาน: บอร์ด (jobs) > ชีท raw > ตาราง nifty_jobs (งานเพิ่งเปิด ชีท raw ยังไม่มี) · เอาอันแรกที่มีชื่องาน
+function jobRec(id){const a=JOBS[id],b=RAWIDX&&RAWIDX[id],c=NJ[id];
+  return (a&&a.name&&a)||(b&&b.name&&b)||(c&&c.name&&c)||a||b||c||{}}
 function groupKey(id){
-  const j=JOBS[id]||(RAWIDX&&RAWIDX[id])||{},nm=j.name||'';
+  const j=jobRec(id),nm=j.name||'';
   const so=(nm.match(/SO\d{6,}/)||[])[0]||((j.so_no||'').match(/SO\d{6,}/)||[])[0]||'';
   return so||'';            // รหัสสินค้าเป็นรหัสเสื้อเปล่า ใช้แยกแบบไม่ได้ จึงจับกลุ่มด้วยเลขออเดอร์
 }
@@ -815,16 +818,22 @@ function designNorm(nm){      // ตัดไซส์/จำนวน/รหั
 function designKey(id){       // คีย์จัดกลุ่มจริง = ออเดอร์ + แบบ + สี (ไซส์รวมกันได้)
   const grp=(PROC[id]||{}).grp;
   if(grp)return 'ชุด ‖ '+grp;   // ทีมกำหนดชุดเอง (ออเดอร์เดียวกันหลายสี ชื่อ Nifty เหมือนกันเป๊ะ)
-  const j=JOBS[id]||(RAWIDX&&RAWIDX[id])||{},nm=j.name||'';
+  const j=jobRec(id),nm=j.name||'';
   const so=groupKey(id); const d=designNorm(nm);
   if(!so&&!d)return 'เดี่ยว:'+id;
   return (so||'-')+' ‖ '+(d||id);
 }
 function isFeeJob(id){        // ค่าบริการจัดส่ง ฯลฯ ไม่ใช่งานผลิต ไม่ต้องลงแผน
-  const j=JOBS[id]||(RAWIDX&&RAWIDX[id])||{};
+  const j=jobRec(id);
   return /ค่าบริการจัดส่ง|ค่าจัดส่ง|ค่าขนส่ง/.test(j.name||'');
 }
-function jobName(id){const j=JOBS[id]||(RAWIDX&&RAWIDX[id])||{};return j.name||''}
+function jobName(id){return jobRec(id).name||''}
+// งานที่ส่งมาในข้อความไลน์เดียวกัน (เซลส่งหลายเลขทีเดียว) — ใช้จับกลุ่มชั่วคราวตอนยังไม่รู้ชื่องาน
+function msgKey(text,by,at,id){return 'msg:'+(text||id||'')+'|'+(by||'')+'|'+String(at||'').slice(0,16)}
+// สีที่พิมพ์มาในคิว ใช้แยกชุดได้ก็ต่อเมื่อข้อความพูดถึงสีเดียว ("สีขาว 50 สีดำ 50" = สองสี ห้ามเอามาติดทั้งก้อน)
+function txtColTag(t){t=String(t||'');
+  const one=re=>{const m=[...new Set((t.match(re)||[]).map(x=>x.toUpperCase()))];return m.length===1?m[0]:''};
+  return {cc:one(/BC\d{1,2}[A-Z]{2,3}/gi),col:one(/สี[ก-๙A-Za-z]+/g)}}
 function parseQty(id){const t=jobName(id).replace(/,/g,'');
   const r=t.match(/รวม(?:จำนวน)?\s*:?\s*(\d+(?:\.\d+)?)\s*(?:ตัว|ชิ้น|ใบ)/);   // "รวม 40 ตัว" ชนะทุกอย่าง
   if(r)return Math.round(+r[1]);
@@ -1200,6 +1209,28 @@ async function buildRawIndex(){
 }
 const iC_=2;
 
+/* ---- ชื่องานจาก nifty_jobs (worker mm-nifty-sync ดึงจาก Nifty API) — งานเพิ่งเปิดที่ชีท raw ยังไม่มี ---- */
+const NSYNC='https://mm-nifty-sync.pechchanchon02.workers.dev';
+function njRow(n){const g=n.project==='GSC';
+  return {job_id:n.job_id,board:g?'GSC':'MD&SAN',name:n.name||'',
+    nifty_status:g?(n.completed?'เสร็จสิ้น [GSC]':'กำลังทำ [GSC]'):(n.status||''),so_no:n.so_no||'',
+    opened_at:n.opened_at||'',due_date:n.due_date||'',sale_name:saleNorm('',n.name),
+    image_url:n.image_url||'',customer:n.customer||'',tags:n.tags||'',_nj:true}}
+async function loadNJ(ids){ if(DEMO||!sb)return 0;
+  const need=[...new Set((ids||INBOX.map(r=>r.job_id)).filter(id=>id&&!jobName(id)))].slice(0,300);
+  if(!need.length)return 0;
+  try{const {data,error}=await sb.from('nifty_jobs')
+      .select('job_id,project,name,status,completed,so_no,opened_at,due_date,customer,image_url,tags').in('job_id',need);
+    if(error)throw error;let n=0;
+    (data||[]).forEach(x=>{if(x.name){NJ[x.job_id]=njRow(x);n++}});
+    return n}catch(e){console.warn('nifty_jobs:',e.message);return 0}}
+// บอร์ดเปิดอยู่ = สะกิดให้ worker ซิงก์ Nifty (ไม่มี cron ว่างในแพลนฟรี · worker กันยิงถี่เองที่ 2 นาที)
+function nsTick(){if(DEMO)return Promise.resolve(null);
+  return fetch(NSYNC+'/tick').then(r=>r.ok?r.json():null).catch(()=>null)}
+const ibPending=()=>INBOX.some(r=>r.job_id&&!jobName(r.job_id));
+function afterNames(){if(view==='running')renderInbox();updTodoBadge();if(view==='todo')renderTodo();
+  if(document.body.classList.contains('saleview'))drawSale()}
+
 /* ============ inbox: งานเข้า (pane ขวาแบบ notification) ============ */
 async function loadInbox(){ if(DEMO||!sb)return;
   try{
@@ -1207,6 +1238,8 @@ async function loadInbox(){ if(DEMO||!sb)return;
       sb.from('inbox').select('*').is('done_at',null).order('created_at'),
       sb.from('inbox').select('*').not('done_at','is',null).order('done_at',{ascending:false}).limit(5)]);
     if(e1)throw e1;INBOX=pend||[];INDONE=done||[];
+    if(ibPending())await loadNJ();
+    nsTick().then(async t=>{ if(t&&t.ran&&ibPending()&&await loadNJ())afterNames() });
     if(document.body.classList.contains('saleview'))return drawSale();
   }catch(e){INBOX=[];INDONE=[]}
   if(view==='running')renderInbox();
@@ -1220,7 +1253,8 @@ const thTs=ts=>new Date(ts).toLocaleString('th-TH',{day:'numeric',month:'short',
 let IBFORM=false,IBEXP=null,IBEDIT=null;
 function renderInbox(){
   const el=$('#ibWrap');if(!el)return;
-  const grouped=!!RAWIDX||DEMO;   // ชื่องานยังไม่มา = จับกลุ่มไม่ได้ อย่าโชว์ตัวเลขผิด
+  // ชื่องานยังไม่มา (ไม่มีทั้งในบอร์ด/ชีท raw/nifty_jobs) = จับกลุ่มตามข้อความไลน์เดียวกันไปก่อน · ชื่อมาแล้วจัดใหม่ตามแบบ+สี
+  const pend=ibPending();
   const nGrp=(()=>{try{return todoGroups().filter(g=>!g.items.every(x=>isFeeJob(x.id))).length}catch(e){return 0}})();
   const nJob=(()=>{try{return todoList().length}catch(e){return INBOX.length}})();
   const title=r=>`${r.job_id?esc(r.job_id)+(r.text?' — ':''):''}${esc(r.text||'')}`;
@@ -1242,8 +1276,8 @@ function renderInbox(){
   const ibGroups=()=>{           // รวมงานเข้าเป็น "รายการ" แบบเดียวกับหน้ารอลงแผน
     const g={},ord=[];
     INBOX.forEach(r=>{
-      // ชื่องานจากชีท raw ยังไม่มา = จับกลุ่มตามข้อความไลน์เดียวกัน (เซลส่งหลายเลขในข้อความเดียว) แทนการแตกเป็นทีละเลข
-      const k=r.job_id?(grouped?designKey(r.job_id):'msg:'+(r.text||r.job_id)+'|'+(r.created_by||'')+'|'+String(r.created_at||'').slice(0,16)):('t:'+r.id);
+      // รายงาน: มีชื่อแล้ว = แบบ+สี (เหมือนหน้ารอลงแผน) · ยังไม่มีชื่อ = ข้อความไลน์เดียวกัน แทนการแตกเป็นทีละเลข
+      const k=r.job_id?(jobName(r.job_id)?designKey(r.job_id):msgKey(r.text,r.created_by,r.created_at,r.job_id)):('t:'+r.id);
       if(!g[k]){g[k]={key:k,rows:[]};ord.push(g[k])}
       g[k].rows.push(r)});
     return ord};
@@ -1253,10 +1287,11 @@ function renderInbox(){
     if(IBEDIT&&rows.some(r=>r.id===IBEDIT))return rows.map(r=>row(r,false)).join('');
     const a=ageTxt(rows.map(r=>r.created_at).sort()[0]);
     const inf=ids.length?todoInfo(ids):null;
-    const ttl=(grouped?designNorm(jobName(ids[0])):(rows[0].text||'').slice(0,60))||ids[0]||'(ว่าง)';
+    const named=!g.key.startsWith('msg:');
+    const ttl=(named?designNorm(jobName(ids[0])):(rows[0].text||'').slice(0,60))||ids[0]||'(ว่าง)';
     return `<div class="ibRow">
       <div class="ibMain" data-x="${rows[0].id}" title="กดเพื่อไปที่การ์ดงานในหน้ารอลงแผน"><b>${esc(ttl)}</b>
-        <small>${grouped?ids.length+' ไซส์':ids.length+' เลขงาน · กำลังอ่านชื่องาน…'}${inf&&inf.qty?` · <b>${inf.qty.toLocaleString()} ตัว</b>`:''} · <span class="pill ${a.c}">${a.t}</span></small></div>
+        <small>${named?ids.length+' ไซส์':ids.length+' เลขงาน · กำลังอ่านชื่องาน…'}${inf&&inf.qty?` · <b>${inf.qty.toLocaleString()} ตัว</b>`:''} · <span class="pill ${a.c}">${a.t}</span></small></div>
       </div>`};
   el.innerHTML=`<div class="supbox ibBox">
     <h2>📥 งานเข้า ${INBOX.length?`<span class="cnt" style="background:var(--warn-bg);color:var(--warn-ink)">${INBOX.length}</span>`:''}
@@ -1266,7 +1301,7 @@ function renderInbox(){
       <input id="ibJob" placeholder="เลขงาน (ไม่จำได้ เว้นว่างได้)">
       <input id="ibTxt" placeholder="ดีเทล/หัวข้อ เช่น เสื้อโปโลคุณบี ด่วน">
       <button class="btnG" id="ibAdd" style="justify-content:center">＋ ใส่เข้า inbox</button></div>`:''}
-    ${INBOX.length?`<div class="ibGo"><div>${grouped?`งานพวกนี้รวมเป็น <b>${nGrp} รายการ</b> รอลงแผน`:`มี <b>${nJob} งาน</b> รอลงแผน`}</div>
+    ${INBOX.length?`<div class="ibGo"><div>งานพวกนี้รวมเป็น <b>${nGrp} รายการ</b> รอลงแผน${pend?' <small style="color:var(--mut)">· บางงานกำลังอ่านชื่อ…</small>':''}</div>
       <button class="btnG" id="ibToTodo">ไปหน้า รอลงแผน →</button></div>`:''}
     <div class="ibList">
       ${ibGroups().map(grow).join('')||'<div style="color:var(--mut);padding:8px 0;font-size:12.5px">ไม่มีงานรอรับ 🎉</div>'}
@@ -1340,6 +1375,7 @@ function wizStep1(pre){
     if(PROC[id]&&PROC[id].tracked!==false){$('#wiz').classList.remove('on');openDrawer(id);toast('งานนี้อยู่บนบอร์ดแล้ว');return}
     let j=JOBS[id];
     if(!j&&!DEMO){try{const idx=await buildRawIndex();j=idx[id]}catch(e){toast(e.message)}}
+    if(!j&&!DEMO){if(!NJ[id])await loadNJ([id]);if(NJ[id]){const{_nj,...x}=NJ[id];j=x}}   // ชีท raw ยังไม่มี → ชื่อจาก Nifty API
     if(!j){$('#wInfo').innerHTML=`<div class="meta">⏳ ยังไม่พบ ${esc(id)} ในชีท raw (ข้อมูลอาจยังไม่ sync มา) — <b>เปิดงานล่วงหน้าได้เลย</b> พอ raw ตามมา ระบบจะเติมชื่องาน/สถานะ/due ให้เองตอนเปิดแอปครั้งถัดไป</div>`;
       setTimeout(()=>wizStep2({job_id:id,name:'',tags:'',due_date:null,_noraw:true}),1400);return}
     wizStep2(j);
@@ -1805,7 +1841,7 @@ function renderKPI(){
 /* --- หน้า "รอลงแผน" : งานที่ยังไม่มีแผน รวมเป็นชุด กดลงแผนทีเดียวทั้งชุดได้ --- */
 function todoList(){
   const out=[];
-  INBOX.forEach(r=>{ if(r.job_id) out.push({id:r.job_id,txt:r.text||'',src:'inbox',ib:r.id}) });
+  INBOX.forEach(r=>{ if(r.job_id) out.push({id:r.job_id,txt:r.text||'',src:'inbox',ib:r.id,by:r.created_by,at:r.created_at}) });
   Object.values(PROC).filter(p=>p.tracked!==false).forEach(p=>{
     if((MS[p.job_id]||[]).length) return;
     if(out.some(x=>x.id===p.job_id)) return;
@@ -1816,25 +1852,28 @@ function todoList(){
 function grpTagOf(txt){const m=String(txt||'').match(/#ชุด[:：]?\s*([^\s|·]+)/);return m?m[1]:''}
 function grpOfCard(g){        // ชื่อชุดที่จะติดให้งาน ตอนกดลงแผนจากการ์ดนี้
   const t=String(g.txt||'');
-  return grpTagOf(t)||(t.match(/(BC\d{1,2}[A-Z]{2,3})/i)||[])[1]||(t.match(/สี[ก-๙A-Za-z]+/)||[])[0]||''}
+  const c=txtColTag(t);
+  return grpTagOf(t)||c.cc||c.col||''}
 function todoGroups(){
   const g={},L=todoList();
   L.forEach(it=>{
     // ออเดอร์เดียวกันหลายสี ชื่อใน Nifty เหมือนกันเป๊ะ → แยกชุดจากสิ่งที่พิมพ์มาในคิว
     //   1) "#ชุด:xxx" ที่ระบุมาเอง ชนะทุกอย่าง · 2) รหัสสีผ้า BC26LN · 3) คำว่า "สีดำ/สีขาว/…"
+    //   (สีจากข้อความใช้ได้เฉพาะข้อความที่พูดถึงสีเดียว) · งานจากงานเข้าที่ยังไม่มีชื่อ = รวมตามข้อความไลน์เดียวกันไปก่อน
     const t=String(it.txt||'');
     const tag=(t.match(/#ชุด[:：]?\s*([^\s|·]+)/)||[])[1]||'';
-    const cc=(t.match(/(BC\d{1,2}[A-Z]{2,3})/i)||[])[1]||'';
-    const col=(t.match(/สี[ก-๙A-Za-z]+/)||[])[0]||'';
+    const {cc,col}=txtColTag(t);
+    const pending=it.src==='inbox'&&!jobName(it.id);
     const k=tag?('ชุด ‖ '+tag)
-      :designKey(it.id)+(cc?' ‖ '+cc.toUpperCase():col?' ‖ '+col:'');
-    (g[k]=g[k]||{key:k,items:[],due:null,txt:''}).items.push(it);
+      :pending?msgKey(it.txt,it.by,it.at,it.id)
+      :designKey(it.id)+(cc?' ‖ '+cc:col?' ‖ '+col:'');
+    (g[k]=g[k]||{key:k,items:[],due:null,txt:'',pending:!tag&&pending}).items.push(it);
     const j=JOBS[it.id]||{};
     if(j.due_date&&(!g[k].due||j.due_date<g[k].due))g[k].due=j.due_date;
     if(!g[k].txt&&it.txt)g[k].txt=it.txt;
   });
   const L2=Object.values(g);
-  L2.forEach(x=>{x.so=(x.key||'').split(' ‖ ')[0];if(x.so==='-')x.so=''});
+  L2.forEach(x=>{x.so=x.pending?'':(x.key||'').split(' ‖ ')[0];if(x.so==='-')x.so=''});
   const soDue={},soN={};        // SO เดียวกัน = ของเซลคนเดียวกัน ต้องอยู่ติดกัน เรียงตามงานที่ส่งเร็วสุดของ SO นั้น
   L2.forEach(x=>{const k=x.so||('~'+x.key);soN[k]=(soN[k]||0)+1;
     if(x.due&&(!soDue[k]||x.due<soDue[k]))soDue[k]=x.due});
@@ -1869,6 +1908,7 @@ function renderTodo(){
     const ids=g.items.map(x=>x.id);
     const fee=ids.every(isFeeJob);
     const title=(()=>{const nk=nickOf(ids);if(nk)return esc(nk);
+      if(g.pending)return esc(String(g.txt||ids[0]).slice(0,60))+' <span class="tdSo">กำลังอ่านชื่องาน…</span>';
       const p=(g.key||'').split(' ‖ ');
       const d=(p[1]&&p[1]!==ids[0]?p[1]:'')+(p[2]?` (${p[2]})`:'');
       return d?esc(d)+(p[0]&&p[0]!=='-'?' <span class="tdSo">'+esc(p[0])+'</span>':''):esc(ids[0])})();
@@ -1885,13 +1925,14 @@ function renderTodo(){
             `<span class="tdFact big">${inf.qty?inf.qty.toLocaleString()+' ตัว':'ไม่ระบุจำนวน'}</span>
              <span class="tdFact">${esc(inf.patName)}</span>
              <span class="tdFact"><i style="background:${inf.col.c}"></i>${esc(inf.col.n)}</span>
-             <span class="tdFact">${ids.length} ไซส์</span>`}</div>
+             <span class="tdFact">${ids.length} ${g.pending?'เลขงาน':'ไซส์'}</span>`}</div>
           <div class="tdIds">${ids.map(idChip).join('')}</div>
         </div>
         <div class="tdRight">${dd}</div></div>
       ${g.txt?`<div class="tdTxt">${esc(g.txt)}</div>`:''}
       <div class="tdBtns">
         ${fee?`<button class="btn2 tdSkip" data-ids="${esc(ids.join(','))}">✓ ไม่ต้องลงแผน (ค่าจัดส่ง)</button>`
+             :g.pending&&ids.length>1?`<button class="btn2" disabled title="ข้อความไลน์เดียวอาจมีหลายสี/หลายแบบ — รอชื่องานจาก Nifty (ไม่กี่นาที) แล้วระบบจะแยกชุดให้เอง">⏳ รอชื่องานก่อนลงแผนทั้งชุด</button>`
              :`<button class="btnG tdPlan" data-ids="${esc(ids.join(','))}" data-grp="${esc(grpOfCard(g))}">＋ ลงแผนทั้งชุด${ids.length>1?' ('+ids.length+' ไซส์)':''}</button>`}
         ${(!fee&&ids.length>1)?`<button class="btnG tdPickGo" style="display:none"></button>`:''}
         ${fee?'':`<button class="btn2 tdDrop" data-ids="${esc(ids.join(','))}" title="งานนี้ลงแผนที่อื่นไปแล้ว/ไม่ต้องลงแผน">✕ เอาออกจากคิว</button>`}
