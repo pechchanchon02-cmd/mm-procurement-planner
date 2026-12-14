@@ -19,6 +19,10 @@
 --crit:#d03b3b;--crit-bg:#fbe0e0;--crit-ink:#8f1f1f;
 --info-bg:#e4eefb;--info-ink:#1b4f8f;
 --fab:#8e6cc0;--sew:#2d8fb0;--scr:#d07a2f;--shp:#0ca30c;
+--k-stock:#64748b;--k-stock-bg:#eceff4;--k-stock-ink:#334155;
+--k-same:#2563eb;--k-same-bg:#e2ebfd;--k-same-ink:#1e3f9e;
+--k-adj:#c0267a;--k-adj-bg:#fbe2ef;--k-adj-ink:#86124f;
+--k-unk:#a19f94;
 --shadow:0 1px 2px rgba(23,23,15,.06),0 8px 24px -12px rgba(23,23,15,.18);
 --r:12px;
 --font-ui:"IBM Plex Sans Thai","Segoe UI",Tahoma,system-ui,sans-serif;
@@ -30,6 +34,10 @@
 --brand:#d9a08c;--brand-soft:#3a2119;--band:#4a3520;
 --good-bg:#17331a;--good-ink:#8fdc8a;--warn-bg:#3d2f0a;--warn-ink:#f5c95a;
 --crit-bg:#3f1717;--crit-ink:#f19a9a;--info-bg:#17293f;--info-ink:#9cc4f5;
+  --k-stock:#9aa7ba;--k-stock-bg:#242a32;--k-stock-ink:#cdd6e2;
+  --k-same:#5b9dff;--k-same-bg:#162647;--k-same-ink:#b0ccff;
+  --k-adj:#f0609e;--k-adj-bg:#3e1a2d;--k-adj-ink:#ffb3d4;
+  --k-unk:#6f6e66;
 --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);}}
 *{box-sizing:border-box;margin:0}
 html,body{margin:0}
@@ -64,11 +72,10 @@ button.btn:hover,button.btn2:hover{border-color:var(--accent);color:var(--accent
 main{max-width:1200px;margin:0 auto;padding:12px 16px 120px}
 #topRow{margin-bottom:12px}
 #boardRow{display:grid;grid-template-columns:228px minmax(0,1fr) 212px;gap:11px;align-items:start}
-#kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:start}
+#kpis{display:block}
 #ibWrap{position:sticky;top:12px;height:calc(100vh - 160px);min-height:320px}
 #ibWrap .ibBox{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
 @media (max-width:900px){#boardRow{grid-template-columns:1fr}
-  #kpis{grid-template-columns:repeat(2,1fr)}
   #ibWrap{position:static;height:auto;min-height:0}
   #ibWrap .ibBox{position:static;max-height:340px}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px}
@@ -78,6 +85,80 @@ main{max-width:1200px;margin:0 auto;padding:12px 16px 120px}
 .kpi .k{font-size:12px;color:var(--ink-3);font-weight:500}
 .kpi .v{font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.1;margin-top:2px}
 .kpi.crit .v{color:var(--crit-ink)}.kpi.warn .v{color:var(--warn-ink)}.kpi.good .v{color:var(--good-ink)}.kpi.in .v{color:var(--accent-ink)}
+/* ===== ตัวเลขสรุปด้านบน: แผงเดียว แบ่งด้วยเส้นบาง (ตามแนว design-taste app screen) ===== */
+.kp{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.kpRow{display:grid;grid-template-columns:5fr 9fr}
+.kpGrp{padding:11px 0 10px;min-width:0}
+.kpGrp+.kpGrp{border-left:1px solid var(--line)}
+.kpH{font-size:12px;color:var(--ink-3);font-weight:500;padding:0 16px 5px;white-space:nowrap}
+.kpCells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.kc{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:1px;padding:5px 16px 3px;
+  background:none;border:0;border-left:1px solid var(--line);border-radius:0;text-align:left;min-width:0;color:inherit;position:relative;font:inherit}
+.kpCells>.kc:first-child{border-left:0}
+.kc .kl{font-size:12.5px;color:var(--ink-2);font-weight:500;line-height:1.3;max-width:100%}
+.kc .kl .cv{color:var(--ink-3);font-size:10.5px;margin-left:3px}
+.kc .kv{font-family:var(--font-display);font-size:26px;font-weight:600;line-height:1.15;color:var(--ink)}
+.kc .kv small{font-family:var(--font-ui);font-size:12px;font-weight:500;color:var(--ink-3);margin-left:4px}
+.kc.lead .kv{font-size:34px}
+.kc.zero .kv{color:var(--ink-3)}
+.kc.crit .kv{color:var(--crit-ink)}.kc.warn .kv{color:var(--warn-ink)}
+.kc.clickable{cursor:pointer}
+.kc.clickable:hover{background:var(--surface-2)}
+.kc.active{background:var(--accent-soft)}
+.kc.active::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--accent)}
+.kpType{border-top:1px solid var(--line);padding:10px 16px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center}
+.kpType .kpH{padding:0}
+.kpBar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:var(--surface-3)}
+.kpBar i{display:block;height:100%;background:var(--kc);min-width:4px}
+.kpBar i.k-unk{background:repeating-linear-gradient(135deg,var(--k-unk) 0 3px,transparent 3px 6px)}
+.kpLeg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.kleg{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;
+  padding:4px 11px 4px 8px;font-size:13px;color:var(--ink-2);font-weight:500;cursor:pointer}
+.kleg .sw{width:6px;height:20px;border-radius:2px;background:var(--kc);flex:none}
+.kleg.k-unk .sw{background:repeating-linear-gradient(135deg,var(--k-unk) 0 3px,transparent 3px 6px);outline:1px solid var(--k-unk)}
+.kleg b{font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--ink)}
+.kleg.zero b{color:var(--ink-3)}
+.kleg:hover{border-color:var(--kc)}
+.kleg.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 16%,var(--surface));color:var(--ink)}
+.kpNote{grid-column:1/-1;font-size:11.5px;color:var(--ink-3)}
+@media (max-width:900px){.kpRow{grid-template-columns:1fr}.kpGrp+.kpGrp{border-left:0;border-top:1px solid var(--line)}
+  .kpCells{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.kpCells>.kc:nth-child(3n+1){border-left:0}
+  .kc.lead .kv{font-size:28px}.kpType{grid-template-columns:1fr}}
+/* ===== ประเภทงาน: สต๊อก / ตัดใหม่-แพทเทิร์นเดิม / ตัดใหม่-ปรับแพทเทิร์น ===== */
+.k-stock{--kc:var(--k-stock);--kbg:var(--k-stock-bg);--kink:var(--k-stock-ink)}
+.k-same{--kc:var(--k-same);--kbg:var(--k-same-bg);--kink:var(--k-same-ink)}
+.k-adj{--kc:var(--k-adj);--kbg:var(--k-adj-bg);--kink:var(--k-adj-ink)}
+.k-unk{--kc:var(--k-unk);--kbg:transparent;--kink:var(--ink-3)}
+.jcard[class*=" k-"]{position:relative;border-color:color-mix(in srgb,var(--kc) 45%,var(--line))}
+.jcard[class*=" k-"]::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--kc);z-index:1}
+.jcard.k-unk::before{background:repeating-linear-gradient(135deg,var(--k-unk) 0 5px,transparent 5px 10px)}
+.jcard[class*=" k-"] .jhead,.jcard[class*=" k-"] .wait{padding-left:20px}
+.krow{display:flex;flex-wrap:wrap;gap:4px;margin:0 30px 3px 0}
+.kchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.5;border-radius:6px;padding:1px 8px;
+  background:var(--kbg);color:var(--kink);border:1px solid color-mix(in srgb,var(--kc) 60%,transparent);white-space:nowrap;flex:none}
+.kchip::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--kc);flex:none}
+.kchip.sub{font-weight:500}.kchip.sub::before{display:none}
+.kchip.k-unk{border:1px dashed var(--line-2);font-weight:500}
+.kchip.k-unk::before{background:repeating-linear-gradient(135deg,var(--k-unk) 0 2px,transparent 2px 4px);outline:1px solid var(--k-unk)}
+.kchip.sm{font-size:10.5px;padding:0 6px;gap:4px}.kchip.sm::before{width:6px;height:6px}
+.hcard[class*=" k-"]{box-shadow:inset 0 3px 0 var(--kc)}
+.hcard.k-unk{box-shadow:inset 0 3px 0 var(--line-2)}
+.hcard .kchip{font-size:10.5px;padding:0 6px;margin:1px 0 2px}
+/* ===== เลือกแพทเทิร์น (งานตัดใหม่) ===== */
+.patBox{border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;margin:-2px 0 12px;background:var(--surface-2)}
+.patBox.need{border-color:var(--crit);box-shadow:0 0 0 2px var(--crit-bg)}
+.patBox .ph{font-size:13px;font-weight:600;margin-bottom:8px}
+.patBox .req{color:var(--crit-ink);font-weight:500;font-size:11.5px;margin-left:4px}
+.patBox .seg button{padding:7px 13px}
+.patSub{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.patSub small{color:var(--ink-3);font-size:12px}
+.ibForm .patBox{margin:0;padding:8px}
+.ibForm .seg{display:flex}.ibForm .seg button{flex:1;padding:6px 4px;font-size:12.5px}
+.ibForm .patSub{flex-direction:column;align-items:stretch;gap:4px}
+.ibForm .patS button{font-size:11.5px;padding:6px 2px;white-space:nowrap;letter-spacing:-.1px}
+.ibForm .kq{font-size:12px;color:var(--ink-2);font-weight:600;margin:2px 0 -2px}
+.ibForm .kq .req{color:var(--crit-ink);font-weight:500}
+.seg.need{border-color:var(--crit);box-shadow:0 0 0 2px var(--crit-bg)}
 #running{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .jcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);cursor:pointer;overflow:hidden;transition:transform .12s, box-shadow .12s}
 .jcard:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(23,23,15,.08),0 14px 30px -12px rgba(23,23,15,.28)}
@@ -597,6 +678,7 @@ body.saleview .saleSub{color:#8f8e84}
   <select id="fPic"><option value="">PIC ทั้งหมด</option></select>
   <select id="fSale"><option value="">เซลทั้งหมด</option></select>
   <select id="fFlag" title="ธงสถานะแผน"><option value="">ธงทั้งหมด</option><option value="g">🟢 ตามแผน</option><option value="y">🟡 เสี่ยง</option><option value="r">🔴 หลุดแผน</option></select>
+  <select id="fType" title="ประเภทงาน (สีขอบการ์ด)"><option value="">ประเภททั้งหมด</option><option value="stock">สต๊อก</option><option value="same">ตัดใหม่ · แพทเทิร์นเดิม</option><option value="adj">ตัดใหม่ · ปรับแพทเทิร์น</option><option value="unk">ตัดใหม่ · ยังไม่ระบุแพทเทิร์น</option></select>
   <label style="font-size:12.5px"><input type="checkbox" id="fDone"> โชว์งานจบ</label>
   <span class="stat" id="stat"></span>
 </div>
@@ -979,12 +1061,12 @@ function renderHold(ids){
   const cards=runGroups(ids).map(grp=>{const id=grp.lead,all=grp.ids,multi=all.length>1;
     const j=JOBS[id]||{},p=PROC[id]||{};
     const head=nickOf(all)||(multi?(designNorm(j.name||'')||id):id);
-    return `<div class="hcard ${flagOf(all)}" data-id="${esc(id)}" data-ids="${esc(all.join(','))}">
+    return `<div class="hcard ${flagOf(all)} k-${kindOfP(p)}" data-id="${esc(id)}" data-ids="${esc(all.join(','))}">
       ${flagDots(all)}
       <div class="hTop">${(()=>{const im=imgOf(id);
         return im?`<img class="hImg" src="${esc(im)}" loading="lazy">`:'<span class="hImg ph">🧵</span>'})()}
         <div style="min-width:0">
-          <div class="hid">${esc(head)}</div>
+          <div class="hid">${esc(head)}</div>${kindChip(p)}
           <div class="hnm">${multi?esc(all.join(' · ')):esc((j.name||'').slice(0,90))}</div>
           <div style="font-size:11px;color:var(--ink-3)">due ${j.due_date?thDate(j.due_date):'—'}${j.sale_name?' · เซล '+esc(j.sale_name):''}</div>
         </div></div>
@@ -1251,6 +1333,23 @@ function ageTxt(ts){const mn=Math.max(1,Math.round((Date.now()-new Date(ts))/6e4
 const JOBID_RE=/^(MD|MDS|GSC|SAN|DNP)-?\d+$/i;
 const thTs=ts=>new Date(ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 let IBFORM=false,IBEXP=null,IBEDIT=null;
+function ibKindPick(px,r){        // ประเภทงานตอนโยนเข้า: สต๊อก / ตัดใหม่ (+ แพทเทิร์น บังคับเลือก)
+  const k=(r||{}).cut_kind||'';
+  return `<div class="kq">ประเภทงาน <span class="req">*</span></div>
+    <div class="seg" id="${px}Kind"><button type="button" data-v="stock" class="${k==='stock'?'on':''}">สต๊อก</button><button type="button" data-v="new" class="${k==='new'?'on':''}">ตัดใหม่</button></div>
+    <div id="${px}PatWrap" ${k==='new'?'':'hidden'}>${patPick(px,(r||{}).pattern_mode)}</div>`}
+function ibKindWire(px){const sg=$('#'+px+'Kind');if(!sg)return;
+  sg.querySelectorAll('button').forEach(bt=>bt.onclick=e=>{e.preventDefault();
+    sg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));bt.classList.add('on');sg.classList.remove('need');
+    $('#'+px+'PatWrap').hidden=bt.dataset.v!=='new'});
+  patWire($('#'+px+'Pat'))}
+function ibKindVal(px){            // คืน {cut_kind,pattern_mode} หรือ null ถ้ายังเลือกไม่ครบ (บอกเหตุผลแล้ว)
+  const sg=$('#'+px+'Kind'),on=sg&&sg.querySelector('.on');
+  if(!on){sg&&sg.classList.add('need');toast('เลือกประเภทงานก่อน: สต๊อก หรือ ตัดใหม่');return null}
+  if(on.dataset.v==='stock')return {cut_kind:'stock',pattern_mode:null};
+  const pm=patVal($('#'+px+'Pat'));
+  if(!pm){$('#'+px+'Pat').classList.add('need');toast('งานตัดใหม่ต้องเลือกแพทเทิร์น (แพทเทิร์นเดิม / ปรับทรง + แบบที่ปรับ)');return null}
+  return {cut_kind:'new',pattern_mode:pm}}
 function renderInbox(){
   const el=$('#ibWrap');if(!el)return;
   // ชื่องานยังไม่มา (ไม่มีทั้งในบอร์ด/ชีท raw/nifty_jobs) = จับกลุ่มตามข้อความไลน์เดียวกันไปก่อน · ชื่อมาแล้วจัดใหม่ตามแบบ+สี
@@ -1261,13 +1360,14 @@ function renderInbox(){
   const editBlk=r=>`<div class="ibDet">
       <input id="ibeJob" placeholder="เลขงาน เช่น MD-1401" value="${esc(r.job_id||'')}" style="width:100%;margin-bottom:6px">
       <input id="ibeTxt" placeholder="ดีเทล/หัวข้อ" value="${esc(r.text||'')}" style="width:100%;margin-bottom:8px">
+      <div class="ibForm" style="padding:0 0 8px">${ibKindPick('ibe',r)}</div>
       <div class="btns"><button class="btnG ibeSave" data-i="${r.id}">💾 บันทึก</button>
         <button class="btn2 ibeCancel">ยกเลิก</button></div></div>`;
   const row=(r,done)=>{          // แถวเดี่ยว (ใช้กับโซน "จบแล้ว")
     if(IBEDIT===r.id)return editBlk(r);
     const a=ageTxt(r.created_at);
     return `<div class="ibRow ${done?'done':''}">
-      <div class="ibMain" data-x="${r.id}" title="กดเพื่อไปที่การ์ดงานในหน้ารอลงแผน"><b>${title(r)||'(ว่าง)'}</b>
+      <div class="ibMain" data-x="${r.id}" title="กดเพื่อไปที่การ์ดงานในหน้ารอลงแผน"><b>${title(r)||'(ว่าง)'}</b>${ibKindChip(r)?`<div style="margin:2px 0 1px">${ibKindChip(r)}</div>`:''}
         <small>${done?`✓ รับโดย <b>${esc(r.done_by||'?')}</b> · ${thTs(r.done_at)}`:`${esc(r.created_by||'?')} · ${thTs(r.created_at)} · <span class="pill ${a.c}">${a.t}</span>`}</small></div>
       <span class="ibAct">${done?`<button class="btn2 ibBack" data-i="${r.id}" title="ดึงกลับมารอรับ">↩</button>`:
         (r.job_id?`<button class="btn2 ibEdit" data-i="${r.id}" title="แก้ไข">✏️</button>`
@@ -1300,6 +1400,7 @@ function renderInbox(){
     ${IBFORM?`<div class="ibForm">
       <input id="ibJob" placeholder="เลขงาน (ไม่จำได้ เว้นว่างได้)">
       <input id="ibTxt" placeholder="ดีเทล/หัวข้อ เช่น เสื้อโปโลคุณบี ด่วน">
+      ${ibKindPick('ib',null)}
       <button class="btnG" id="ibAdd" style="justify-content:center">＋ ใส่เข้า inbox</button></div>`:''}
     ${INBOX.length?`<div class="ibGo"><div>งานพวกนี้รวมเป็น <b>${nGrp} รายการ</b> รอลงแผน${pend?' <small style="color:var(--mut)">· บางงานกำลังอ่านชื่อ…</small>':''}</div>
       <button class="btnG" id="ibToTodo">ไปหน้า รอลงแผน →</button></div>`:''}
@@ -1313,11 +1414,13 @@ function renderInbox(){
   const add=async()=>{
     const jb=$('#ibJob').value.trim(),tx=$('#ibTxt').value.trim();
     if(!jb&&!tx)return;
+    const kv=ibKindVal('ib');if(!kv)return;
     if(DEMO){toast('DEMO อยู่');return}
-    const row2={job_id:jb?(JOBID_RE.test(jb)?jb.toUpperCase():jb):null,text:tx,created_by:cfg.who};
+    const row2={job_id:jb?(JOBID_RE.test(jb)?jb.toUpperCase():jb):null,text:tx,created_by:cfg.who,...kv};
     const {data,error}=await sb.from('inbox').insert(row2).select();
     if(error){toast(error.message);return}
     INBOX.push(data[0]);IBFORM=false;renderInbox();toast('โยนเข้า inbox แล้ว ✓')};
+  ibKindWire('ib');ibKindWire('ibe');
   const fa=$('#ibAdd');if(fa){fa.onclick=add;
     ['#ibJob','#ibTxt'].forEach(q=>{$(q).onkeydown=e=>{if(e.key==='Enter')add()}})}
   const find=id=>INBOX.find(x=>''+x.id===''+id)||INDONE.find(x=>''+x.id===''+id);
@@ -1329,7 +1432,8 @@ function renderInbox(){
   $$('#ibWrap .ibeCancel').forEach(b=>b.onclick=()=>{IBEDIT=null;renderInbox()});
   $$('#ibWrap .ibeSave').forEach(b=>b.onclick=async()=>{const r=find(b.dataset.i);if(!r)return;
     const jb=$('#ibeJob').value.trim(),tx=$('#ibeTxt').value.trim();
-    const patch={job_id:jb?(JOBID_RE.test(jb)?jb.toUpperCase():jb):null,text:tx};
+    const kv=ibKindVal('ibe');if(!kv)return;
+    const patch={job_id:jb?(JOBID_RE.test(jb)?jb.toUpperCase():jb):null,text:tx,...kv};
     if(!DEMO){const {error}=await sb.from('inbox').update(patch).eq('id',r.id);
       if(error){toast(error.message);return}}
     Object.assign(r,patch);IBEDIT=null;renderInbox();toast('แก้แล้ว ✓')});
@@ -1385,7 +1489,16 @@ function wizStep1(pre){
 }
 function wizStep2(j){
   const t=j.tags||'';
-  const preF=j._noraw?true:t.includes('สั่งใหม่'), preSew=j._noraw?true:t.includes('สั่งใหม่'),
+  // ประเภทที่คนเลือกไว้แล้ว (กล่องงานเข้า / เปิดงานรอบก่อน / กดย้อนกลับ) มาก่อนการเดาจาก tags
+  const fam=[j.job_id,...(window.__planGroup||[])];
+  const ibr=[...INBOX,...INDONE].find(r=>fam.includes(r.job_id)&&r.cut_kind);
+  const pp=PROC[j.job_id]||{},lf=j._flags||null;
+  let preF=j._noraw?true:t.includes('สั่งใหม่'), preSew=j._noraw?true:t.includes('สั่งใหม่');
+  if(ibr&&ibr.cut_kind==='stock'){preF=false;preSew=false}
+  if(ibr&&ibr.cut_kind==='new'&&!preF&&!preSew){preF=true;preSew=true}
+  if(lf){preF=lf.need_fabric;preSew=lf.need_sewing}
+  const prePat=(lf&&lf.pattern_mode)||pp.pattern_mode||(ibr&&ibr.pattern_mode)||null;
+  const
     preScr=t.includes('สกรีนไทย Supplier')?'นอก':t.includes('สกรีนจีน')?'จีน':t.includes('ไม่สกรีน')?'ไม่สกรีน':t.includes('สกรีนไทย')?'ใน':'นอก';
   const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(o=>`<button data-v="${o}" class="${o===cur?'on':''}">${o}</button>`).join('')}</div>`;
   $('#wizBox').innerHTML=`<h2>${esc(j.job_id)} — ระบุประเภทงาน</h2>
@@ -1393,19 +1506,27 @@ function wizStep2(j){
       tags: ${esc(t||'—')}<br>due ส่งลูกค้า: <b>${j.due_date?thDate(j.due_date)+'/'+D(j.due_date).getFullYear():'—'}</b></div>
     <div class="qrow"><span class="q">1. สั่งผ้าใหม่?</span>${seg('wF',['ใช่','ไม่'],preF?'ใช่':'ไม่')}</div>
     <div class="qrow"><span class="q">2. ตัดเย็บใหม่?</span>${seg('wS',['ใช่','ไม่'],preSew?'ใช่':'ไม่')}</div>
+    <div id="wPatWrap" ${preF||preSew?'':'hidden'}>${patPick('w',prePat)}</div>
     <div class="qrow"><span class="q">3. สกรีน/ปัก</span>${seg('wC',['นอก','ใน','จีน','ไม่สกรีน'],preScr)}</div>
     <div class="fld"><label>Due ส่งลูกค้า ${j.due_date?'':'(raw ไม่มี — ใส่เอง)'}</label><input type="date" id="wDue" value="${j.due_date||''}"></div>
     <div class="qrow"><span class="q">PIC</span><select id="wPic" style="padding:6px;border:1px solid var(--line);border-radius:6px">${PICS.map(p=>`<option ${p===cfg.who?'selected':''}>${p}</option>`).join('')}</select></div>
     <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px">
       <button class="btn2" id="wBack">← กลับ</button>
       <button class="btnP" id="wNext2">สร้างแผน →</button></div>`;
+  const v=id2=>$('#'+id2).querySelector('.on').dataset.v;
+  const newCut=()=>v('wF')==='ใช่'||v('wS')==='ใช่';
   $$('#wizBox .seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    s.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
+    s.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    $('#wPatWrap').hidden=!newCut()}));      // สต๊อกไม่ต้องถามแพทเทิร์น
+  patWire($('#wPat'));
   $('#wBack').onclick=wizStep1;
   $('#wNext2').onclick=()=>{
-    const v=id2=>$('#'+id2).querySelector('.on').dataset.v;
+    let pm=null;
+    if(newCut()){pm=patVal($('#wPat'));
+      if(!pm){$('#wPat').classList.add('need');$('#wPat').scrollIntoView({block:'center',behavior:'smooth'});
+        toast('งานตัดใหม่ต้องเลือกแพทเทิร์นก่อน (แพทเทิร์นเดิม / ปรับทรง + แบบที่ปรับ)');return}}
     wizStep3(j,{need_fabric:v('wF')==='ใช่',need_sewing:v('wS')==='ใช่',screen_where:v('wC'),
-      due:$('#wDue').value||null,pic:$('#wPic').value});
+      pattern_mode:pm,due:$('#wDue').value||null,pic:$('#wPic').value});
   };
 }
 function genPlan(flags,due){
@@ -1464,7 +1585,7 @@ function wizStep3(j,flags){
       ${supSelect('sup','')}<input type="date"><button class="del">✕</button>`;
     d.innerHTML='<span class="dragH" title="ลากเพื่อสลับลำดับ">⠿</span>'+d.innerHTML;
     d.dataset.custom='1';$('#wPlan').appendChild(d);wire()};
-  $('#wBack2').onclick=()=>wizStep2(j);
+  $('#wBack2').onclick=()=>{j._flags=flags;wizStep2(j)};
   $('#wSave').onclick=async()=>{
     const oldBl={};msOf(j.job_id).forEach(m=>{   // เปิดงานซ้ำ → แผนแรกเดิมต้องไม่ถูกรีเซ็ต
       if(m.baseline_date)oldBl[m.mkey==='custom'?'c:'+m.label:m.mkey]=m.baseline_date});
@@ -1481,17 +1602,18 @@ function wizStep3(j,flags){
     if(DEMO){JOBS[j.job_id]=JOBS[j.job_id]||j;PROC[j.job_id]={job_id:j.job_id,...flags,pic:flags.pic,tracked:true};
       MS[j.job_id]=rows.map((r,i)=>({...r,id:'d'+i}));$('#wiz').classList.remove('on');render();return}
     try{
-      const jj=JOBS[j.job_id]||j;delete jj._noraw;jj.due_date=flags.due||jj.due_date;
+      const jj=JOBS[j.job_id]||j;delete jj._noraw;delete jj._flags;jj.due_date=flags.due||jj.due_date;
       const {error:ej}=await sb.from('jobs').upsert(jobRow(jj));
       if(ej)throw ej;                       // ถ้างานยังไม่ถูกสร้าง ขั้นตอนจะติด foreign key ทีหลัง ต้องรู้ตรงนี้เลย
-      await sb.from('procurement').upsert({job_id:j.job_id,need_fabric:flags.need_fabric,
-        need_sewing:flags.need_sewing,screen_where:flags.screen_where,pic:flags.pic,tracked:true});
+      {const {error:ep}=await sb.from('procurement').upsert({job_id:j.job_id,need_fabric:flags.need_fabric,
+        need_sewing:flags.need_sewing,screen_where:flags.screen_where,pattern_mode:flags.pattern_mode||null,pic:flags.pic,tracked:true});
+       if(ep)throw ep;}
       await sb.from('milestones').delete().eq('job_id',j.job_id);
       let {error}=await sb.from('milestones').insert(rows);
       if(error&&/baseline_date/.test(error.message))   // ยังไม่ได้รัน SQL เพิ่มคอลัมน์ → บันทึกแบบไม่มี baseline ไปก่อน
         ({error}=await sb.from('milestones').insert(rows.map(({baseline_date,...r})=>r)));
       if(error)throw error;
-      logEvent(j.job_id,'เปิดงาน','',`${rows.length} ขั้น · ${flags.need_fabric?'ผ้าใหม่':''} ${flags.need_sewing?'เย็บใหม่':''} สกรีน${flags.screen_where}`);
+      logEvent(j.job_id,'เปิดงาน','',`${rows.length} ขั้น · ${flags.need_fabric?'ผ้าใหม่':''} ${flags.need_sewing?'เย็บใหม่':''} สกรีน${flags.screen_where}${flags.pattern_mode?' · แพทเทิร์น: '+patText(flags.pattern_mode):''}`);
       const sib=(window.__planGroup||[]).filter(x=>x&&x!==j.job_id);window.__planGroup=null;
       const grpTag=window.__planGrp||'';window.__planGrp='';
       if(grpTag){const fam=[j.job_id,...sib];
@@ -1499,7 +1621,7 @@ function wizStep3(j,flags){
         fam.forEach(x=>{PROC[x]={...(PROC[x]||{job_id:x}),grp:grpTag}})}
       if(sib.length){        // รวมไซส์เป็นงานเดียว เก็บเลขงานน้องไว้ในช่อง member_ids (ค้นหาด้วยเลขไหนก็เจอ)
         await sb.from('procurement').upsert({job_id:j.job_id,need_fabric:flags.need_fabric,
-          need_sewing:flags.need_sewing,screen_where:flags.screen_where,pic:flags.pic,tracked:true,
+          need_sewing:flags.need_sewing,screen_where:flags.screen_where,pattern_mode:flags.pattern_mode||null,pic:flags.pic,tracked:true,
           member_ids:sib.join(',')});
         logEvent(j.job_id,'รวมไซส์','',sib.length+' เลขงาน: '+sib.join(', '));
         for(const sid of sib){
@@ -1527,7 +1649,7 @@ function kpiMatch(id,k){
   if(k==='nowo')return !!(PROC[id]||{}).need_sewing&&!WOS[id]&&!jobDone(id);
   if(k==='donly')return jobDone(id);
   return true}
-function visible(skipKpi){
+function visible(skipKpi,skipType){
   const s=(filt.q||'').toLowerCase();
   return Object.values(PROC).filter(p=>p.tracked!==false).map(p=>p.job_id)
     .filter(id=>{const j=JOBS[id]||{};
@@ -1536,6 +1658,7 @@ function visible(skipKpi){
       if(filt.sale&&(j.sale_name||'(ไม่ระบุ)')!==filt.sale)return false;
       if(!skipKpi&&filt.kpi&&!kpiMatch(id,filt.kpi))return false;
       if(filt.flag&&effFlag([id])!==filt.flag)return false;
+      if(!skipType&&filt.type&&kindOf(id)!==filt.type)return false;
       if(filt.grp&&groupKey(id)!==filt.grp)return false;
       if(s&&!((id||'')+(j.name||'')+(j.customer||'')+((PROC[id]||{}).member_ids||'')).toLowerCase().includes(s))return false;
       return true})
@@ -1569,20 +1692,40 @@ function render(){
   const gc=$('#grpClear');if(gc)gc.onclick=()=>{filt.grp='';render()};
   $('#nRun').textContent=baseIds.length;$('#nRun').className='badge'+(late?'':' zero');
   $('#nSup').textContent=supCnt;$('#nSup').className='badge zero';
-  $('#kpis').innerHTML=[
-    ['','งานทั้งหมด',allIds.length,''],
-    ['','งานกำลังวิ่ง',baseIds.length,''],
-    ['good','จบแล้ว ✓',doneCnt,'donly'],
-    ['crit','เลทแผน',late,'late'],
-    ['warn','ครบกำหนดวันนี้',dueToday,'today'],
-    ['in','ยังไม่ใส่วันแผน',noPlan,'noplan'],
-    ['warn','เย็บใหม่ ยังไม่มีใบงาน',noWo,'nowo'],
-    ['good','ซัพที่มีงานค้าง',supPend.size,'']
-  ].map(([c,k,v,f])=>`<div class="kpi ${c} ${f?'clickable':''} ${filt.kpi===f&&f?'active':''}" ${f?`data-k="${f}"`:'data-k=""'}><div class="k">${k}${f?' ▾':''}</div><div class="v">${v}</div></div>`).join('');
-  $$('#kpis .kpi').forEach(el=>el.onclick=()=>{const k=el.dataset.k;
+  // ประเภทงานของงานที่วิ่งอยู่ (ไม่นับตัวกรองประเภท เพื่อให้เห็นสัดส่วนครบเสมอ)
+  const tIds=visible(true,true).filter(id=>!isHold(id));
+  const tc={stock:0,same:0,adj:0,unk:0};tIds.forEach(id=>tc[kindOf(id)]++);
+  const tTot=tIds.length;
+  const cell=(k,v,f,o={})=>{const tone=v===0?'zero':(o.tone||'');
+    const tag=f?'button':'div';
+    return `<${tag} class="kc ${o.lead?'lead':''} ${tone} ${f?'clickable':''} ${f&&filt.kpi===f?'active':''}" ${f?`data-k="${f}" title="กดเพื่อกรองการ์ด · กดซ้ำเพื่อดูทั้งหมด"`:''}>
+      <span class="kl">${k}${f?'<span class="cv">▾</span>':''}</span><span class="kv">${v.toLocaleString()}${o.unit?`<small>${o.unit}</small>`:''}</span></${tag}>`};
+  const seg=k=>tc[k]?`<i class="k-${k}" style="flex:${tc[k]}" title="${KINDLBL[k]} ${tc[k]} งาน"></i>`:'';
+  const leg=k=>`<button class="kleg k-${k} ${tc[k]?'':'zero'} ${filt.type===k?'on':''}" data-t="${k}" title="กดเพื่อกรองเฉพาะ ${KINDLBL[k]}"><span class="sw"></span>${KINDLBL[k]} <b>${tc[k]}</b></button>`;
+  $('#kpis').innerHTML=`<div class="kp">
+    <div class="kpRow">
+      <div class="kpGrp"><div class="kpH">ภาพรวมงานบนบอร์ด</div><div class="kpCells">
+        ${cell('งานทั้งหมด',allIds.length,'')}
+        ${cell('งานกำลังวิ่ง',baseIds.length,'',{lead:1})}
+        ${cell('จบแล้ว ✓',doneCnt,'donly')}</div></div>
+      <div class="kpGrp"><div class="kpH">ต้องตาม · กดตัวเลขเพื่อกรองการ์ด</div><div class="kpCells">
+        ${cell('เลทแผน',late,'late',{tone:'crit'})}
+        ${cell('ครบกำหนดวันนี้',dueToday,'today',{tone:'warn'})}
+        ${cell('ยังไม่ใส่วันแผน',noPlan,'noplan',{tone:'warn'})}
+        ${cell('เย็บใหม่ <span style="white-space:nowrap">ยังไม่มีใบงาน</span>',noWo,'nowo',{tone:'warn'})}
+        ${cell('ซัพที่มีงานค้าง',supPend.size,'',{unit:'ราย'})}</div></div>
+    </div>
+    <div class="kpType">
+      <div class="kpH">ประเภทงานที่วิ่งอยู่ ${tTot} งาน · สีขอบการ์ด</div>
+      <div class="kpBar">${['stock','same','adj','unk'].map(seg).join('')}</div>
+      <div class="kpLeg">${['stock','same','adj','unk'].map(leg).join('')}</div>
+    </div></div>`;
+  $$('#kpis .kc[data-k]').forEach(el=>el.onclick=()=>{const k=el.dataset.k;
     filt.kpi=(k&&filt.kpi!==k)?k:'';
     if(k==='donly'){filt.done=filt.kpi==='donly';$('#fDone').checked=filt.done}   // กดการ์ดจบแล้ว = เปิดโชว์งานจบให้เอง
     render()});
+  $$('#kpis .kleg').forEach(el=>el.onclick=()=>{const t=el.dataset.t;
+    filt.type=filt.type===t?'':t;$('#fType').value=filt.type;render()});
   $('#topRow').style.display=view==='running'?'block':'none';
   $('#ibWrap').style.display=view==='running'?'':'none';
   $('#holdWrap').style.display=view==='running'?'':'none';
@@ -1601,9 +1744,37 @@ function render(){
 function fillSel(q,arr,cur){const el=$(q);const first=el.options[0].outerHTML;
   el.innerHTML=first+arr.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}
 
-function pathTags(p){const t=[];if(p.need_fabric)t.push('<span class="tag f">ผ้าใหม่</span>');
+/* ---- ประเภทงาน: สต๊อก / ตัดใหม่-แพทเทิร์นเดิม / ตัดใหม่-ปรับแพทเทิร์น (pattern_mode ใน procurement) ---- */
+const PATLBL={same:'แพทเทิร์นเดิม',new:'แพทเทิร์นใหม่',resize:'ปรับขนาด',grade:'เกลี่ยไซส์'};
+const KINDLBL={stock:'สต๊อก',same:'ตัดใหม่ · แพทเทิร์นเดิม',adj:'ตัดใหม่ · ปรับแพทเทิร์น',unk:'ตัดใหม่ · ยังไม่ระบุแพทเทิร์น'};
+function isNewCut(p){return !!(p&&(p.need_fabric||p.need_sewing))}      // ผ้าใหม่ หรือ เย็บใหม่ = ตัดใหม่ · ไม่มีทั้งคู่ = สต๊อก
+function kindOfP(p){if(!isNewCut(p))return 'stock';const m=(p||{}).pattern_mode;
+  if(m==='same')return 'same';if(PATLBL[m])return 'adj';return 'unk'}      // งานเก่าที่ไม่รู้แพทเทิร์น = ไม่เดา
+function kindOf(id){return kindOfP(PROC[id]||{})}
+function kindChip(p,cls){const k=kindOfP(p),c=cls?' '+cls:'';
+  return `<span class="kchip k-${k}${c}">${k==='unk'?'ยังไม่ระบุแพทเทิร์น':KINDLBL[k]}</span>`+
+    (k==='adj'?`<span class="kchip sub k-adj${c}">${PATLBL[p.pattern_mode]}</span>`:'')}
+function patText(m){return m==='same'?'แพทเทิร์นเดิม':PATLBL[m]?'ปรับทรง · '+PATLBL[m]:'ยังไม่ระบุ'}
+function patPick(px,cur){       // ฟอร์มเลือกแพทเทิร์น ใช้ทั้งกล่องงานเข้า + ตอนเปิดงาน
+  const top=cur==='same'?'same':(PATLBL[cur]?'adj':'');
+  const b=(v,l,on)=>`<button type="button" data-v="${v}" class="${on?'on':''}">${l}</button>`;
+  return `<div class="patBox" id="${px}Pat">
+    <div class="ph">แพทเทิร์น<span class="req">* ต้องเลือก (งานตัดใหม่)</span></div>
+    <div class="seg patTop">${b('same','แพทเทิร์นเดิม',top==='same')}${b('adj','ปรับทรง',top==='adj')}</div>
+    <div class="patSub" ${top==='adj'?'':'hidden'}><small>ปรับทรงแบบไหน</small>
+      <div class="seg patS">${b('new','แพทเทิร์นใหม่',cur==='new')}${b('resize','ปรับขนาด',cur==='resize')}${b('grade','เกลี่ยไซส์',cur==='grade')}</div></div></div>`}
+function patWire(box){if(!box)return;
+  box.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(bt=>bt.onclick=e=>{e.preventDefault();e.stopPropagation();
+    sg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));bt.classList.add('on');
+    if(sg.classList.contains('patTop'))box.querySelector('.patSub').hidden=bt.dataset.v!=='adj';
+    box.classList.remove('need')}))}
+function patVal(box){if(!box)return null;const t=box.querySelector('.patTop .on');if(!t)return null;
+  if(t.dataset.v==='same')return 'same';const x=box.querySelector('.patS .on');return x?x.dataset.v:null}
+function ibKindChip(r){if(r.cut_kind==='stock')return kindChip({},'sm');
+  if(r.cut_kind==='new')return kindChip({need_sewing:true,pattern_mode:r.pattern_mode},'sm');return ''}
+function pathTags(p,withKind){const t=[];if(withKind)t.push(kindChip(p));
+  if(p.need_fabric)t.push('<span class="tag f">ผ้าใหม่</span>');
   if(p.need_sewing)t.push('<span class="tag s">เย็บใหม่</span>');
-  if(!p.need_fabric&&!p.need_sewing)t.push('<span class="tag">สต๊อก</span>');
   if(p.screen_where==='นอก'||p.screen_where==='จีน')t.push(`<span class="tag o">สกรีน${p.screen_where}</span>`);
   else if(p.screen_where==='ใน')t.push('<span class="tag i">สกรีนใน</span>');
   return t.join('')}
@@ -1651,11 +1822,13 @@ function renderRunning(ids){
     const nick=nickOf(all);                     // ตั้งชื่อเรียกสั้นไว้ = ใช้ชื่อนั้นแทนชื่อยาวจาก Nifty
     const head=nick||(multi?(designNorm(j.name||'')||id):id);
     const nifty=niftyUrl(id);
-    return band+`<div class="jcard ${h}" data-id="${esc(id)}" data-ids="${esc(all.join(','))}" draggable="true">
+    const kd=kindOfP(p);
+    return band+`<div class="jcard ${h} k-${kd}" data-id="${esc(id)}" data-ids="${esc(all.join(','))}" draggable="true">
       ${flagDots(all)}
       <div class="jhead">
         ${im?`<img src="${esc(im)}" loading="lazy">`:'<div class="noimg">📷<span>แตะเพื่อใส่รูป</span></div>'}
         <div style="flex:1;min-width:0">
+          <div class="krow" title="ประเภทงาน (สีขอบการ์ด)">${kindChip(p)}</div>
           <div class="id">${esc(head)} <span class="due">· due ${j.due_date?thDate(j.due_date):'—'}${p.internal_due?` · <b style="color:var(--brand)">ภายใน ${thDate(p.internal_due)}</b>`:''}</span></div>
           ${multi?`<div class="jIds">${all.map(x=>`<span class="jId" data-one="${esc(x)}">${esc(x)}</span>`).join('')}</div>`
                  :`<div class="nm" title="${esc(j.name||'')}">${nick?esc(id)+' · '+esc((j.name||'').slice(0,60)):(j.name?esc(j.name):'<i style="color:var(--ink-3)">⏳ รอข้อมูลจาก raw</i>')}</div>`}
@@ -2303,7 +2476,7 @@ async function openDrawer(id){
         <span style="font-size:11px;color:var(--mut)">Ctrl+V วางรูปได้</span>
         <input type="file" id="iFile" accept="image/*" style="display:none"></div></div>
     <div class="meta"><b>${esc(j.name||'')}</b><br>
-      ${pathTags(p)} · Nifty: ${esc(j.nifty_status||'—')}<br>
+      ${pathTags(p,true)} · Nifty: ${esc(j.nifty_status||'—')}<br>
       SO ${esc(j.so_no||'—')} · เซล ${esc(j.sale_name||'—')} · ลูกค้า ${esc((j.customer||'—').slice(0,40))}<br>
       เปิดงาน ${j.opened_at?thDate(j.opened_at):'—'} · <b>due ลูกค้า ${j.due_date?thDate(j.due_date):'—'}</b>${p.internal_due?` · <b style="color:var(--brand)">due ภายใน ${thDate(p.internal_due)}</b>`:''}</div>
     ${sibTable(id)}
@@ -2311,6 +2484,9 @@ async function openDrawer(id){
       <input id="pGrp" value="${esc(p.grp||'')}" placeholder="เว้นว่าง = ให้ระบบจัดกลุ่มเอง"></div>
     <div class="fld"><label>ชื่อเรียกสั้น (ใช้แทนชื่อยาวทุกที่: บอร์ด · รอลงแผน · หน้าซัพ/ช่าง · หน้าเซล — บันทึกให้ทั้งชุด)</label>
       <input id="pNick" value="${esc(p.nickname||'')}" placeholder="เช่น เสื้อโอเวอร์ไซส์ คุณเปตอง ขาว 55 ตัว"></div>
+    ${isNewCut(p)?`<div class="fld"><label>แพทเทิร์น (งานตัดใหม่ · บันทึกให้ทั้งชุด)</label>
+      <select id="pPat">${p.pattern_mode?'':'<option value="" selected disabled>— ยังไม่ระบุแพทเทิร์น —</option>'}
+        ${['same','new','resize','grade'].map(m=>`<option value="${m}" ${p.pattern_mode===m?'selected':''}>${patText(m)}</option>`).join('')}</select></div>`:''}
     <div class="row3">
       <div class="fld"><label>PIC</label><select id="pPic"><option value=""></option>${PICS.map(x=>`<option ${p.pic===x?'selected':''}>${x}</option>`).join('')}</select></div>
       <div class="fld"><label>Due ภายใน (กรอกเอง)</label><input type="date" id="pIDue" value="${p.internal_due||''}"></div>
@@ -2349,6 +2525,11 @@ async function openDrawer(id){
     div.querySelector('.lb2').focus()};
   const wz=$('#msWiz');if(wz)wz.onclick=()=>{closeDrawer();wizStep2(j)};
   $('#pPic').onchange=async e=>{await procPatch(id,{pic:e.target.value||null});logEvent(id,'PIC','',e.target.value)};
+  const pPat=$('#pPat');if(pPat)pPat.onchange=async e=>{const v=e.target.value;if(!v)return;
+    const fam=siblingIds(id).filter(x=>PROC[x]);
+    if(!(await procPatchMany(fam.length?fam:[id],{pattern_mode:v})))return;
+    logEvent(id,'แพทเทิร์น',patText(p.pattern_mode),patText(v));
+    toast('บันทึกแพทเทิร์นแล้ว: '+patText(v)+((fam.length||1)>1?' ('+fam.length+' เลขงาน)':''));openDrawer(id)};
   $('#pIDue').onchange=async e=>{await procPatch(id,{internal_due:e.target.value||null});logEvent(id,'Due ภายใน',p.internal_due||'',e.target.value)};
   $('#pNote').onchange=async e=>{await procPatch(id,{note:e.target.value||null})};
   $$('#dBody .sibId').forEach(el=>el.onclick=()=>{const t=el.dataset.go;if(t&&t!==id)openDrawer(t)});
@@ -2510,6 +2691,7 @@ $('#fSearch').oninput=e=>{filt.q=e.target.value;render()};
 $('#fPic').onchange=e=>{filt.pic=e.target.value;render()};
 $('#fSale').onchange=e=>{filt.sale=e.target.value;render()};
 $('#fFlag').onchange=e=>{filt.flag=e.target.value;render()};
+$('#fType').onchange=e=>{filt.type=e.target.value;render()};
 $('#fDone').onchange=e=>{filt.done=e.target.checked;render()};
 
 /* ============ demo ============ */
