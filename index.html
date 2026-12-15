@@ -628,6 +628,7 @@ body.saleview .saleSub{color:#8f8e84}
 .flgM b:hover{background:var(--surface-2)}
 @media (max-width:1300px){#boardRow{grid-template-columns:330px minmax(0,1fr)}
   #holdWrap{grid-column:1 / -1;position:static;max-height:none}}
+@media (max-width:900px){#boardRow{grid-template-columns:1fr}}   /* มือถือ: งานเข้า/การ์ดงานเรียงลงล่าง (กฎ 1300px ด้านบนเคยทับ) */
 .ssRow{display:flex;align-items:center;gap:16px;padding:14px 4px;border-top:1px solid var(--line)}
 .ssRow img{width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none}
 .ssRow .ph2{width:92px;height:92px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
@@ -652,7 +653,72 @@ body.saleview .saleSub{color:#8f8e84}
   .wpExtra{page-break-before:auto}
   @page{size:A4;margin:8mm}
 }
-
+/* ---- บิลจัดซื้อ (procure-cost) บนการ์ดงาน + แท็บค้างผูก ---- */
+/* ---- บิลจัดซื้อ (procure-cost) บนการ์ดงาน + แท็บบิลค้างผูก ---- */
+.pcBills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding:8px;background:var(--surface-2);border-radius:10px}
+.pcLbl{font-size:12px;color:var(--ink-3);flex:none;margin-right:2px}
+.pcChip{display:flex;gap:8px;align-items:center;flex:none;border-radius:8px;padding:4px 10px 4px 4px;background:var(--surface);font-size:12px;line-height:1.35;max-width:240px;cursor:pointer;border:1px solid transparent}
+.pcChip:hover,.pcChip:focus-visible{border-color:var(--line-2);outline:none}
+.pcChip img.pcT,.pcChip .pcNo{width:40px;height:50px;object-fit:cover;object-position:top;border-radius:6px;display:block;flex:none;background:var(--surface-3)}
+.pcChip img.pcT{cursor:zoom-in}
+.pcNo{display:flex!important;align-items:center;justify-content:center;font-size:11px;color:var(--ink-3)}
+.pcTx{min-width:0}.pcTx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcAmtTx{font-variant-numeric:tabular-nums;color:var(--ink)}.pcMu,.pcSo{color:var(--ink-3)}
+.pcPill{display:inline-block;flex:none;white-space:nowrap;font-size:11.5px;font-weight:500;line-height:18px;padding:0 7px;border-radius:5px}
+.pcPill.crit{background:var(--crit-bg);color:var(--crit-ink)}.pcPill.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.pcPill.info{background:var(--info-bg);color:var(--info-ink)}.pcPill.good{background:var(--good-bg);color:var(--good-ink)}
+.pcMore{font-size:12px;color:var(--ink-3);padding:0 4px}
+#pcWrap{max-width:1040px;margin:0 auto}
+.pcTitle{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:4px 0 14px}
+.pcTitle h2{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.pcTitle .pcStamp{font-size:12.5px;color:var(--ink-3)}
+.pcTitle .pcAct{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pcWho{font-size:12.5px;color:var(--ink-3)}.pcWho b{color:var(--ink);font-weight:600}
+.pcSec{margin:22px 0 0}
+.pcH{font-size:15px;font-weight:600;margin:0 0 4px;display:flex;gap:8px;align-items:baseline}
+.pcH .pcN{font-size:13px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.pcSub{font-size:12.5px;color:var(--ink-3);margin:0 0 10px}
+.pcNone{font-size:12.5px;color:var(--ink-3);border:1px dashed var(--line-2);border-radius:8px;padding:9px 12px}
+.pcCard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:8px;transition:opacity .2s}
+.pcCard.ok{opacity:.55}
+.pcHd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:10px}
+.pcHd b{font-size:14.5px}.pcHd .pcMu{font-size:12.5px}
+.pcRow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.pcSide{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.pcThs{display:flex;gap:6px;flex-wrap:wrap}
+img.pcBig{width:120px;height:150px;object-fit:cover;object-position:top;border-radius:8px;cursor:zoom-in;display:block;background:var(--surface-2)}
+.pcPh{width:120px;height:150px;border:1px dashed var(--line-2);border-radius:8px;font-size:12px;color:var(--ink-3);padding:10px;box-sizing:border-box;display:flex;align-items:center;text-align:center}
+.pcCmp{border-collapse:collapse;font-size:13.5px;width:100%;max-width:380px}.pcCmp td{padding:6px 0;border-bottom:1px solid var(--line)}
+.pcCmp td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;padding-left:16px;white-space:nowrap}.pcCmp td.n small{display:block;font-weight:400;color:var(--ink-3);font-size:12px}
+.pcBtns{display:flex;gap:6px;flex-wrap:wrap}
+.pcBtns button,.pcSoRow button{min-height:36px}
+.pcAmt.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pcNearL{display:flex;flex-direction:column;gap:4px}
+.pcNear{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:7px 12px;font-size:13px;color:var(--ink);cursor:pointer;min-height:44px;align-items:center}
+.pcNear:hover,.pcNear:focus-visible{border-color:var(--ink-3);outline:none}
+.pcNear small{display:block;color:var(--ink-3);font-size:12px}.pcNear .go{color:var(--brand);font-weight:600;white-space:nowrap;font-size:12.5px}
+.pcSoRow{display:flex;gap:6px;flex-wrap:wrap}.pcSoRow input{flex:1 1 180px;min-width:0;min-height:36px;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);font-size:13.5px}
+.pcMsg{font-size:12.5px;color:var(--ink-3);min-height:18px}.pcMsg.ok{color:var(--good-ink);font-weight:600}.pcMsg.err{color:var(--crit-ink);font-weight:600}
+.pcSplit{width:auto;border-collapse:collapse;font-size:13.5px}.pcSplit th{font-size:12px;font-weight:400;color:var(--ink-3);text-align:left;padding:0 6px 4px 0}.pcSplit th.n{text-align:right}
+.pcSplit td{padding:3px 6px 3px 0}.pcSplit input{width:140px;min-height:34px;padding:5px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink)}
+.pcSplit input[name=amt]{text-align:right;font-variant-numeric:tabular-nums}
+.pcSum{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2)}.pcSum.good{color:var(--good-ink);font-weight:600}.pcSum.bad{color:var(--crit-ink);font-weight:600}
+.pcChipSo{border:1px solid var(--line-2);color:var(--ink);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;min-height:30px}
+.pcChipSo:hover{border-color:var(--ink-3)}
+.pcEmpty{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 20px;margin-top:6px}
+.pcEmpty h3{font-size:17px;font-weight:600;margin:0 0 4px}.pcEmpty p{margin:0;color:var(--ink-2);font-size:13.5px;max-width:60ch}
+.pcSk{display:block;height:14px;border-radius:4px;background:var(--surface-2);margin:8px 0}
+.pcErr{font-size:13px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pcErr b{color:var(--crit-ink);font-weight:600}
+.pcCard.flash{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
+@media (max-width:640px){
+  .pcTitle .pcAct{margin-left:0;width:100%}
+  img.pcBig,.pcPh{width:96px;height:120px}
+  .pcCard{padding:12px}
+  .pcBtns button,.pcSoRow button,.pcSoRow input{min-height:44px}
+  .pcBtns button{flex:1 1 140px;justify-content:center}
+  .pcSplit input{width:118px;min-height:44px}
+  .pcChip{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -667,6 +733,7 @@ body.saleview .saleSub{color:#8f8e84}
     <button data-v="sup">ซัพพลายเออร์ <span class="badge zero" id="nSup">0</span></button>
     <button data-v="todo">รอลงแผน <span class="badge zero" id="nTodo">0</span></button>
     <button data-v="kpi">KPI</button>
+    <button data-v="pc" id="tabPc" title="บิลจากกลุ่ม LINE จัดซื้อที่ยังต้องผูก SO / เลือกยอด / แบ่งยอด">บิลค้างผูก <span class="badge zero" id="nPc">0</span></button>
   </nav>
   <span class="sp"></span>
   <button class="btnG" id="bNew">＋ เปิดงาน</button>
@@ -702,6 +769,7 @@ body.saleview .saleSub{color:#8f8e84}
   <div id="kpiWrap"></div>
   <div id="wkWrap"></div>
   <div id="todoWrap"></div>
+  <div id="pcWrap"></div>
 </main>
 
 <div id="ovl"></div>
@@ -736,6 +804,8 @@ body.saleview .saleSub{color:#8f8e84}
     <div class="fld"><label>สกรีนนอก ไป-กลับ</label><input type="number" id="cL2"></div>
     <div class="fld"><label>คิวสกรีนใน</label><input type="number" id="cL3"></div>
   </div>
+  <div class="fld"><label>ลิงก์ทีมบอทจัดซื้อ (procure-cost) — ตั้งครั้งเดียว ใช้ทั้งบอร์ดทุกเครื่อง · ได้จากบอทเมื่อพิมพ์ ลิงก์ใหม่จัดซื้อ</label>
+    <input id="cProc" placeholder="https://mm-procure-cost…/p?t=…"></div>
   <div class="fld"><label>รหัสทีม (กันคนนอก/เซล เข้าบอร์ดจัดซื้อ — ว่าง = ไม่ต้องใส่รหัส)</label>
     <input id="cPass" placeholder="เช่น mmplan2569"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
@@ -1133,7 +1203,7 @@ async function loadTeamPass(){try{const {data}=await sb.from('app_settings').sel
     return (data&&data.value)||''}catch(e){return ''}}
 function openCfg(){['Url','Key','Sheet','Gid1','Gid2'].forEach(k=>$('#c'+k).value=cfg[k.toLowerCase()]||'');
   if(sb)loadTeamPass().then(v=>{$('#cPass').value=v});
-  $('#cNifty').value=cfg.nifty||'';$('#cWho').value=cfg.who;$('#cL1').value=cfg.l1;$('#cL2').value=cfg.l2;$('#cL3').value=cfg.l3;
+  $('#cNifty').value=cfg.nifty||'';$('#cProc').value=PCLINK||cfg.proc||'';$('#cWho').value=cfg.who;$('#cL1').value=cfg.l1;$('#cL2').value=cfg.l2;$('#cL3').value=cfg.l3;
   $('#modal').classList.add('on')}
 $('#bCfg').onclick=openCfg;
 function niftyTpl(v){            // วางลิงก์ดิบมาก็ได้ เดาตำแหน่งรหัสงานให้เอง
@@ -1142,7 +1212,7 @@ function niftyTpl(v){            // วางลิงก์ดิบมาก�
   while((m=re.exec(v)))last=m;                     // เอาชิ้นสุดท้าย = รหัสงาน ไม่ใช่รหัสโปรเจกต้นทาง
   return last?v.slice(0,last.index)+'{id}'+v.slice(last.index+last[0].length):v;
 }
-$('#cSave').onclick=()=>{cfg={...cfg,nifty:niftyTpl($('#cNifty').value),url:$('#cUrl').value.trim(),key:$('#cKey').value.trim(),who:$('#cWho').value,
+$('#cSave').onclick=()=>{cfg={...cfg,nifty:niftyTpl($('#cNifty').value),proc:$('#cProc').value.trim(),url:$('#cUrl').value.trim(),key:$('#cKey').value.trim(),who:$('#cWho').value,
   sheet:$('#cSheet').value.trim(),gid1:$('#cGid1').value.trim(),gid2:$('#cGid2').value.trim(),
   l1:+$('#cL1').value||7,l2:+$('#cL2').value||5,l3:+$('#cL3').value||4};
   store.set(JSON.stringify(cfg));
@@ -1150,8 +1220,12 @@ $('#cSave').onclick=()=>{cfg={...cfg,nifty:niftyTpl($('#cNifty').value),url:$('#
   if(sb)sb.from('app_settings').upsert({key:'team_pass',value:pw}).then(({error})=>{
     if(error)toast('ตั้งรหัสทีมไม่ได้: '+error.message);
     else{cfg.gate=pw;store.set(JSON.stringify(cfg));toast(pw?'ตั้งรหัสทีมแล้ว — คนอื่นต้องใส่รหัสนี้ครั้งแรก':'ยกเลิกรหัสทีมแล้ว')}});
+  const pl=cfg.proc;
+  if(sb&&pl!==(PCLINK||'')&&(!pl||/^https:\/\/[^ ]+[?&]t=[^ ]+$/.test(pl))){PCLINK=pl;PCD=null;
+    sb.from('app_settings').upsert({key:'procure_link',value:pl}).then(({error})=>{
+      if(error)toast('บันทึกลิงก์บอทจัดซื้อไม่ได้: '+error.message);else{toast(pl?'ต่อบอทจัดซื้อแล้ว — ทุกเครื่องเห็นบิล':'ปิดบิลบนบอร์ดแล้ว');pcLoad()}})}
   $('#modal').classList.remove('on');boot()};
-$('#cDemo').onclick=()=>{$('#modal').classList.remove('on');demoData();render();$('#demoBadge').style.display='inline'};
+$('#cDemo').onclick=()=>{$('#modal').classList.remove('on');demoData();render();$('#demoBadge').style.display='inline';pcLoad()};
 
 // Supabase ส่งได้ครั้งละไม่เกิน 1,000 แถว — ตารางที่โตเกินนั้น (milestones เกิน 1,000 ตั้งแต่ ปลาย พ.ย. 69)
 // ต้องดึงทีละหน้า ไม่งั้นแผนที่ลงใหม่ล่าสุดจะหายจากบอร์ดทั้งที่บันทึกแล้ว
@@ -1197,6 +1271,8 @@ async function loadAll(){
       $('#woPrint').innerHTML='<div style="padding:50px 20px;text-align:center;color:var(--mut);font-size:15px">ไม่พบหน้านี้ครับ — ลิงก์อาจถูกยกเลิกแล้ว<br>ติดต่อทีม MerchMaker เพื่อขอลิงก์ใหม่</div>'}}
   refreshRaw();   // เติม/อัพเดทข้อมูลงานจากชีท raw เบื้องหลัง (งานที่เปิดก่อน raw มา จะได้ข้อมูลตามทีหลัง)
   loadInbox();
+  pcLoad();
+  if(!window._pcTimer)window._pcTimer=setInterval(()=>pcLoad(true),180000);   // บิลจัดซื้ออัปเดตเองทุก 3 นาที
   if(!window._ibTimer)window._ibTimer=setInterval(loadInbox,90000);  // แบดจ์งานเข้าอัพเดทเองทุก 1.5 นาที
 }
 async function refreshRaw(){
@@ -1731,11 +1807,12 @@ function render(){
   $('#holdWrap').style.display=view==='running'?'':'none';
   $('#boardRow').style.gridTemplateColumns=view==='running'?'':'1fr';
   if(view==='running'){renderInbox();renderHold(holdIds)}
-  ['running','calWrap','ganttWrap','supWrap','kpiWrap','todoWrap','wkWrap'].forEach(x=>$('#'+x).style.display='none');
+  ['running','calWrap','ganttWrap','supWrap','kpiWrap','todoWrap','wkWrap','pcWrap'].forEach(x=>$('#'+x).style.display='none');
+  if(view==='pc'){$('#pcWrap').style.display='block';renderPC()}
   if(view==='running'){$('#running').style.display='grid';renderRunning(ids)}
   if(view==='cal'){$('#calWrap').style.display='block';renderCal(ids)}
   if(view==='gantt'){$('#ganttWrap').style.display='block';renderGantt(ids)}
-  $('#bar').style.display=view==='wk'?'none':'';   // หน้ายอดเสื้อไม่ได้ใช้ตัวกรองงาน
+  $('#bar').style.display=view==='wk'||view==='pc'?'none':'';   // หน้ายอดเสื้อไม่ได้ใช้ตัวกรองงาน
   if(view==='sup'){$('#supWrap').style.display='block';renderSup(ids)}
   if(view==='kpi'){$('#kpiWrap').style.display='block';renderKPI()}
   if(view==='wk'){$('#wkWrap').style.display='block';renderWeek()}
@@ -1838,7 +1915,8 @@ function renderRunning(ids){
         </div></div>
       <div class="wait">${pr.done}/${pr.total} ขั้น · ${wait}
         <span class="jGo">${nifty?`<a class="btn2" href="${nifty}" target="_blank" rel="noopener" title="เปิดใน Nifty">↗ Nifty</a>`:''}${WOS[id]?`<button class="btn2 jWo" data-one="${esc(id)}">📄 ใบงาน</button>`:''}${pr.total?'':`<button class="btnG jPlan" data-one="${esc(id)}">＋ ลงแผน</button>`}<button class="btn2 jHold" data-ids="${esc(all.join(','))}" title="req ไม่จบ / ไทม์ไลน์ไม่เคลียร์ — พักไว้ก่อน ไม่ปนกับงานวิ่ง">⏸ พัก</button></span>
-      </div></div>`}).join('')||'<div style="color:var(--mut);padding:30px;text-align:center">ยังไม่มีงานบนบอร์ด — กด ＋ เปิดงาน</div>';
+      </div>${pcBills(all)}</div>`}).join('')||'<div style="color:var(--mut);padding:30px;text-align:center">ยังไม่มีงานบนบอร์ด — กด ＋ เปิดงาน</div>';
+  $$('#running .pcChip').forEach(c=>c.onclick=e=>{if(e.target.tagName==='IMG')return;e.stopPropagation();pcGo(c.dataset.pcreq)});
   $$('#running .jId,#running .jWo').forEach(t=>t.onclick=e=>{e.stopPropagation();openDrawer(t.dataset.one)});
   $$('#running .jPlan').forEach(b=>b.onclick=e=>{e.stopPropagation();window.__planGroup=null;window.__planGrp='';wizStep1(b.dataset.one)});
   $$('#running .jGo a').forEach(a=>a.onclick=e=>e.stopPropagation());
@@ -2693,6 +2771,141 @@ $('#fSale').onchange=e=>{filt.sale=e.target.value;render()};
 $('#fFlag').onchange=e=>{filt.flag=e.target.value;render()};
 $('#fType').onchange=e=>{filt.type=e.target.value;render()};
 $('#fDone').onchange=e=>{filt.done=e.target.checked;render()};
+
+/* ============ บิลจัดซื้อ (procure-cost) ============
+   ข้อมูลมาจาก <ลิงก์ทีมบอทจัดซื้อ>/p/data · ลิงก์เก็บใน Supabase app_settings 'procure_link' (ใช้ทั้งบอร์ด ตั้งใน ⚙)
+   ลิงก์แชร์ (?s ?sup ?wo ?sale) ไม่โหลด/ไม่โชว์บิลเด็ดขาด · ไม่มีราคาขาย/GP — มีแต่ยอดบิลกับยอดชีต */
+let PCD=null,PCERR='',PCLINK='',PCBUSY=false;
+function pcCfg(){try{const u=new URL(PCLINK||cfg.proc||'');const t=u.searchParams.get('t');return t?{base:u.origin,t,url:u.href}:null}catch(e){return null}}
+function isShareView(){const q=new URLSearchParams(location.search);return !!(q.get('sale')||q.get('s')||q.get('sup')||q.get('wo'))}
+function pcOn(){return !!pcCfg()&&!isShareView()}
+const pcF=id=>{const c=pcCfg();return c.base+'/f/'+encodeURIComponent(id)+'?t='+encodeURIComponent(c.t)};
+const pcM=n=>n==null||n===''||!isFinite(+n)?'—':'฿'+(+n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pcT=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+const pcHM=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})};
+const pcGap=m=>m<120?m+' นาที':m<2880?Math.round(m/60)+' ชม.':Math.round(m/1440)+' วัน';
+const pcSt=r=>r.status==='so'?r.so:({stock:'สต๊อก',sample:'ตัวอย่าง',ignore:'ไม่ใช่ใบขอจ่าย',mixed:'ผสม'}[r.status]||'');
+async function pcLink(){if(PCLINK||!sb||DEMO)return;
+  try{const {data}=await sb.from('app_settings').select('value').eq('key','procure_link').maybeSingle();PCLINK=(data&&data.value)||''}catch(e){}}
+async function pcLoad(quiet){
+  const tab=$('#tabPc');if(tab)tab.hidden=isShareView();
+  if(isShareView()){PCD=null;return}
+  await pcLink();
+  if(!pcOn()){PCD=null;pcBadge();if(view==='pc')render();return}
+  if(PCBUSY)return;PCBUSY=true;
+  const c=pcCfg();
+  try{const r=await fetch(c.base+'/p/data?t='+encodeURIComponent(c.t));
+    if(!r.ok)throw new Error(r.status===403?'ลิงก์ทีมบอทจัดซื้อใช้ไม่ได้แล้ว (อาจมีการออกลิงก์ใหม่) — ใส่ลิงก์ใหม่ใน ⚙':'เซิร์ฟเวอร์ตอบ '+r.status);
+    const d=await r.json();d.byId={};d.reqs.forEach(x=>d.byId[x.id]=x);PCD=d;PCERR=''}
+  catch(e){PCERR=String(e.message||e);if(/fetch/i.test(PCERR))PCERR='เน็ตหลุดหรือบอทไม่ตอบ'}
+  PCBUSY=false;pcBadge();
+  if(view==='running'||(view==='pc'&&!quiet))render()}
+function pcCount(){if(!PCD)return 0;return new Set([...PCD.open,...PCD.mismatch,...PCD.needSplit]).size+PCD.loose.length}
+function pcBadge(){const b=$('#nPc');if(!b)return;const n=pcCount();b.textContent=n;b.className='badge'+(n?'':' zero')}
+function pcGo(id){view='pc';$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v==='pc'));render();
+  const el=document.getElementById('pcr'+id);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
+// การ์ดงาน: บิลของเลขงานนี้ (รูป · ร้าน · ยอด · SO) · สถานะเดียวต่อบิล: ยอดไม่ตรง (แดง) > ยังไม่ผูก SO (เหลือง)
+function pcBills(ids){
+  if(!PCD||!pcOn())return '';
+  const seen=new Set(),out=[];
+  ids.forEach(j=>(PCD.jobs[j]||[]).forEach(id=>{if(seen.has(id))return;seen.add(id);const r=PCD.byId[id];if(r)out.push(r)}));
+  if(!out.length)return '';
+  return `<div class="pcBills"><span class="pcLbl">บิล ${out.length}</span>${out.slice(0,4).map(r=>{
+    const red=r.mis&&!r.amt_pick,b=(r.bills||[])[0],s=r.split||{};
+    const f=(r.files||[]).find(x=>x.stored&&(!b||x.id===b.file_id))||(r.files||[]).find(x=>x.stored);
+    const amt=red?`บิล ${pcM(s.mis_ex??s.mis_total)}`
+      :b?pcM(r.amt_pick==='sheet'?r.sheet_amount:(b.ex_vat??b.total))+(b.ex_vat!=null&&r.amt_pick!=='sheet'?' <span class="pcMu">ก่อน VAT</span>':'')
+      :r.sheet_amount!=null?'ชีต '+pcM(r.sheet_amount):'<span class="pcMu">ยังไม่อ่านยอด</span>';
+    const st=red?`<span class="pcPill crit">≠ ชีต ${pcM(s.mis_sheet)}</span>`:r.status==='open'?'<span class="pcPill warn">ยังไม่ผูก SO</span>':`<span class="pcSo">${esc(pcSt(r))}</span>`;
+    return `<div class="pcChip" role="button" tabindex="0" data-pcreq="${r.id}" title="ใบขอจ่าย #${r.id} — กดเพื่อดูในแท็บบิลค้างผูก · กดรูปเพื่อดูเต็ม">${f?`<img class="pcT" src="${esc(pcF(f.id))}" loading="lazy" alt="รูปบิล ${esc((b&&b.supplier)||r.supplier||'')}">`:'<span class="pcNo">ไม่มีรูป</span>'}
+      <div class="pcTx"><div><b>${esc((b&&b.supplier)||r.supplier||'—')}</b></div><div class="pcAmtTx">${amt}</div><div>${st}</div></div></div>`}).join('')}${out.length>4?`<span class="pcMore">อีก ${out.length-4}</span>`:''}</div>`}
+// แท็บบิลค้างผูก
+function pcHead(r,pill){return `<div class="pcCard" id="pcr${r.id}" data-id="${r.id}"><div class="pcHd">${pill} <b>${esc(r.jobs||'ไม่มีเลขงาน')} · ${esc(r.supplier||'—')}</b><span class="pcMu">${r.item?esc(r.item)+' · ':''}${esc(r.name)} · ${pcT(r.at)}${r.po?' · '+esc(r.po):''} · ใบ #${r.id}</span></div>`}
+function pcThumbs(r){const fs=r.files||[];if(!fs.length)return '<div class="pcPh">ยังไม่มีรูปบิล</div>';
+  return '<div class="pcThs">'+fs.map(f=>f.stored?`<img class="thumb pcBig" src="${esc(pcF(f.id))}" loading="lazy" alt="รูปบิล">`:`<div class="pcPh">${f.archived?'ย้ายรูปไปเก็บในเครื่องแล้ว':'ไม่มีไฟล์รูป'}</div>`).join('')+'</div>'}
+function pcMis(r){const s=r.split||{};
+  return pcHead(r,'<span class="pcPill crit">ยอดไม่ตรง</span>')+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide">
+    <table class="pcCmp"><tr><td>ยอดบิล (อ่านจากรูป)</td><td class="n">${pcM(s.mis_ex??s.mis_total)}${s.mis_ex!=null?`<small>รวม VAT ${pcM(s.mis_total)}</small>`:''}</td></tr><tr><td>ยอดที่ขอในชีตรอจ่าย</td><td class="n">${pcM(s.mis_sheet)}</td></tr></table>
+    <div class="pcBtns"><button class="btn2 pcAmt" data-pick="bill">ใช้ยอดบิล ${pcM(s.mis_ex??s.mis_total)}</button><button class="btn2 pcAmt" data-pick="sheet">ใช้ยอดชีต ${pcM(s.mis_sheet)}</button></div>
+    <div class="pcMsg">ยังไม่นับเป็นต้นทุนจนกว่าจะเลือก</div></div></div></div>`}
+function pcLoose(f){
+  const near=(f.near||[]).map(n=>`<button class="pcNear" data-req="${n.id}"><span><b>${esc(n.jobs||'ไม่มีเลขงาน')}</b> · ${esc(n.supplier||'—')}${n.so?' · '+esc(n.so):''}<small>ใบ #${n.id}${f.near_other?' · '+esc(n.name):''} · รูปส่ง${n.min>=0?'หลัง':'ก่อน'}ใบ ${pcGap(Math.abs(n.min))}</small></span><span class="go">ผูกกับใบนี้</span></button>`).join('');
+  return `<div class="pcCard" id="pcf${esc(f.id)}" data-file="${esc(f.id)}"><div class="pcHd"><span class="pcPill warn">ไม่มีใบ</span> <b>${esc(f.name)}</b><span class="pcMu">ส่งเมื่อ ${pcT(f.at)}</span></div>
+    <div class="pcRow">${f.stored?`<img class="thumb pcBig" src="${esc(pcF(f.id))}" loading="lazy" alt="รูปบิลที่ยังไม่มีใบ">`:'<div class="pcPh">ไม่มีไฟล์รูป (มาจากไฟล์แชทย้อนหลัง)</div>'}
+    <div class="pcSide">${near?`<div class="pcNearL"><div class="pcMu">${f.near_other?'คนส่งไม่มีใบ · ใบของคนอื่นที่ใกล้เวลาที่สุด':'ใบของคนส่งที่ใกล้เวลาที่สุด'}</div>${near}</div>`:''}
+    <div class="pcSoRow"><input class="pcSoIn" placeholder="หรือใส่ SO เช่น SO26090032" autocomplete="off" aria-label="เลข SO"><button class="btnG pcAtt" data-st="so">ผูก SO</button><button class="btn2 pcAtt" data-st="stock">สต๊อก</button><button class="btn2 pcAtt" data-st="sample">ตัวอย่าง</button><button class="btn2 pcAtt" data-st="ignore">ไม่ใช่บิล</button></div>
+    <div class="pcMsg"></div></div></div></div>`}
+function pcSplit(r){const s=r.split||{},tot=s.total??r.sheet_amount;
+  const rows=s.rows&&s.rows.length?s.rows:(r.targets||[]).map(so=>({so,amount:''}));
+  return pcHead(r,'<span class="pcPill info">แบ่งหลาย SO</span>')+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide" data-total="${tot??''}">
+    <div class="pcMu">ยอดฐาน <b style="color:var(--ink)">${pcM(tot)}</b>${s.flags?' · '+esc(s.flags):''}</div>
+    <table class="pcSplit"><thead><tr><th>SO</th><th class="n">ยอด (บาท)</th></tr></thead><tbody>${rows.map(x=>`<tr><td><input name="so" value="${esc(x.so)}" aria-label="SO"></td><td><input name="amt" inputmode="decimal" value="${x.amount??''}" aria-label="ยอดของ ${esc(x.so)}"></td></tr>`).join('')}</tbody></table>
+    <div class="pcSum"></div><div class="pcBtns"><button class="btnG pcSave" disabled>บันทึกการแบ่ง</button></div><div class="pcMsg"></div></div></div></div>`}
+function pcOpen(r){
+  return pcHead(r,'<span class="pcPill warn">ยังไม่ผูก SO</span>')+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide">
+    ${(r.suggest||[]).length?`<div class="pcBtns">${r.suggest.map(so=>`<button class="pcChipSo" data-so="${esc(so)}">${esc(so)}</button>`).join('')}</div>`:''}
+    <div class="pcSoRow"><input class="pcSoIn" placeholder="SO เช่น SO26090032 (หลาย SO เว้นวรรค)" autocomplete="off" aria-label="เลข SO"><button class="btnG pcPick" data-st="so">บันทึก SO</button><button class="btn2 pcPick" data-st="stock">สต๊อก</button><button class="btn2 pcPick" data-st="sample">ตัวอย่าง</button><button class="btn2 pcPick" data-st="ignore">ไม่ใช่ใบขอจ่าย</button></div>
+    <div class="pcMsg"></div></div></div></div>`}
+function renderPC(){
+  const W=$('#pcWrap');
+  const title=(stamp,act)=>`<div class="pcTitle"><h2>บิลค้างผูก</h2><span class="pcStamp">${stamp}</span><span class="pcAct">${act||''}</span></div>`;
+  if(!pcOn()){W.innerHTML=title('','')+`<div class="pcEmpty"><h3>ยังไม่ได้ต่อกับบอทจัดซื้อ</h3><p>ใส่ลิงก์ทีมบอทจัดซื้อใน ⚙ ตั้งค่า (ช่องลิงก์ทีมบอทจัดซื้อ) ครั้งเดียว แล้วบิลจะขึ้นที่นี่ทุกเครื่อง</p></div>`;return}
+  if(!PCD){W.innerHTML=title(PCERR?'':'กำลังโหลด…','')+(PCERR?`<div class="pcErr"><b>โหลดบิลไม่ได้</b> ${esc(PCERR)} <button class="btn2" id="pcRe">ลองใหม่</button></div>`
+      :'<div class="pcCard"><span class="pcSk" style="width:40%"></span><span class="pcSk" style="width:70%"></span><span class="pcSk" style="width:55%"></span></div>');
+    const re=$('#pcRe');if(re)re.onclick=()=>pcLoad();if(!PCERR)pcLoad();return}
+  const R=id=>PCD.byId[id],L=a=>a.map(R).filter(Boolean);
+  const ms=new Set(PCD.mismatch),sp=new Set(PCD.needSplit);
+  const spl=PCD.needSplit.filter(x=>!ms.has(x)),op=PCD.open.filter(x=>!ms.has(x)&&!sp.has(x));
+  const act=`<span class="pcWho">คนบันทึก <b>${esc(cfg.who||'ยังไม่เลือก')}</b></span><button class="btn2" id="pcRe">โหลดใหม่</button><button class="btn2" id="pcFull">เปิดหน้าเต็ม</button>`;
+  const head=title('อัปเดต '+pcHM(PCD.at)+' · มีต้นทุน เฉพาะทีมจัดซื้อกับเพชร',act)+(PCERR?`<div class="pcErr"><b>โหลดรอบล่าสุดไม่ได้</b> ${esc(PCERR)} · ที่เห็นคือข้อมูลเมื่อ ${pcHM(PCD.at)}</div>`:'');
+  if(!PCD.reqs.length&&!PCD.loose.length){W.innerHTML=head+`<div class="pcEmpty"><h3>ยังไม่มีบิล</h3><p>เมื่อทีมส่งใบขอจ่ายกับรูปบิลในกลุ่ม LINE จัดซื้อ บิลจะขึ้นที่นี่และบนการ์ดงานในหน้า Running</p></div>`;wirePC();return}
+  const sec=(t,sub,n,body)=>`<section class="pcSec"><h3 class="pcH">${t} <span class="pcN">${n}</span></h3><p class="pcSub">${sub}</p>${n?body:'<div class="pcNone">ไม่มีรายการ</div>'}</section>`;
+  W.innerHTML=head
+    +sec('ยอดบิลไม่ตรงชีต','ดูรูปบิลแล้วเลือกยอดที่ถูก ใบนี้ถึงจะนับเป็นต้นทุน',PCD.mismatch.length,L(PCD.mismatch).map(pcMis).join(''))
+    +sec('รูปบิลที่ยังไม่มีใบ','ห่างจากใบขอจ่ายเกิน 15 นาที ใกล้สองใบเท่ากัน หรือไม่มีข้อความใบขอจ่าย',PCD.loose.length,PCD.loose.map(pcLoose).join(''))
+    +sec('ต้องแบ่งต้นทุนหลาย SO','ใส่ยอดของแต่ละ SO ให้รวมเท่ายอดฐานพอดี',spl.length,L(spl).map(pcSplit).join(''))
+    +sec('ยังไม่ผูก SO','เลือก SO ที่แนะนำ หรือพิมพ์ SO เอง',op.length,L(op).map(pcOpen).join(''));
+  wirePC()}
+async function pcPost(path,body){
+  if(!cfg.who){askWho();return {ok:false,error:'เลือกชื่อก่อน แล้วกดอีกครั้ง'}}
+  const c=pcCfg();
+  try{const r=await fetch(c.base+path+'?t='+encodeURIComponent(c.t),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,by:cfg.who})});
+    return await r.json()}catch(e){return {ok:false,error:'เน็ตหลุด ลองใหม่'}}}
+const pcS2=n=>Math.round(+n*100);
+function wirePC(){
+  const re=$('#pcRe');if(re)re.onclick=()=>pcLoad();
+  const fu=$('#pcFull');if(fu)fu.onclick=()=>{const c=pcCfg();if(c)window.open(c.url,'_blank','noopener')};
+  const say=(card,cls,t)=>{const m=card.querySelector('.pcMsg');m.className='pcMsg '+cls;m.textContent=t};
+  const done=(card,t)=>{say(card,'ok',t);card.classList.add('ok');pcLoad(true)};
+  $$('#pcWrap .pcAmt').forEach(b=>b.onclick=async()=>{const card=b.closest('.pcCard');say(card,'','กำลังบันทึก…');
+    const r=await pcPost('/p/amount',{id:+card.dataset.id,pick:b.dataset.pick});
+    if(!r.ok)return say(card,'err',r.error||'บันทึกไม่ได้');
+    card.querySelectorAll('.pcAmt').forEach(x=>x.classList.toggle('on',x===b));
+    done(card,'เลือก'+(b.dataset.pick==='bill'?'ยอดบิล':'ยอดชีต')+'แล้ว · โดย '+r.item.amt_by+' · นับเป็นต้นทุนรอบซิงก์ถัดไป')});
+  $$('#pcWrap [data-file]').forEach(card=>{
+    const go=async body=>{say(card,'','กำลังบันทึก…');const r=await pcPost('/p/attach',{file_id:card.dataset.file,...body});
+      if(!r.ok)return say(card,'err',r.error||'บันทึกไม่ได้');
+      done(card,r.ignored?'ตั้งเป็น ไม่ใช่บิล แล้ว':'ผูกกับใบ #'+r.req_id+' แล้ว · โดย '+cfg.who)};
+    card.querySelectorAll('.pcNear').forEach(b=>b.onclick=()=>go({req_id:+b.dataset.req}));
+    card.querySelectorAll('.pcAtt').forEach(b=>b.onclick=()=>go(b.dataset.st==='so'?{status:'so',so:card.querySelector('.pcSoIn').value.trim()}:{status:b.dataset.st}))});
+  $$('#pcWrap .pcSide[data-total]').forEach(box=>{const card=box.closest('.pcCard'),sv=box.querySelector('.pcSave');
+    const sum=()=>{const tot=box.dataset.total;let s=0,ok=true;
+      box.querySelectorAll('tbody tr').forEach(tr=>{const v=tr.querySelector('[name=amt]').value.trim();if(v===''||!isFinite(+v))ok=false;else s+=pcS2(v)});
+      const el=box.querySelector('.pcSum'),d=tot===''?0:s-pcS2(tot),good=ok&&(tot===''||d===0);
+      el.className='pcSum '+(good?'good':'bad');
+      el.textContent='รวม '+pcM(s/100)+(tot===''?'':' จากยอดฐาน '+pcM(tot)+(d===0?' · พอดี':' · ต่าง '+(d>0?'+':'−')+pcM(Math.abs(d)/100)));
+      sv.disabled=!good};
+    box.addEventListener('input',sum);sum();
+    sv.onclick=async()=>{say(card,'','กำลังบันทึก…');
+      const rows=[...box.querySelectorAll('tbody tr')].map(tr=>({so:tr.querySelector('[name=so]').value.trim(),amount:tr.querySelector('[name=amt]').value.trim()}));
+      const r=await pcPost('/p/split',{id:+card.dataset.id,rows});
+      if(!r.ok)return say(card,'err',r.error||'บันทึกไม่ได้');done(card,'บันทึกการแบ่งแล้ว · โดย '+r.split.by)}});
+  $$('#pcWrap .pcPick').forEach(b=>b.onclick=async()=>{const card=b.closest('.pcCard');say(card,'','กำลังบันทึก…');
+    const r=await pcPost('/p/pick',{id:+card.dataset.id,status:b.dataset.st,so:card.querySelector('.pcSoIn').value.trim()});
+    if(!r.ok)return say(card,'err',r.error||'บันทึกไม่ได้');done(card,'บันทึกแล้ว: '+pcSt(r.item)+' · โดย '+r.item.by)});
+  $$('#pcWrap .pcChipSo').forEach(c=>c.onclick=()=>{const i=c.closest('.pcSide').querySelector('.pcSoIn');const v=i.value.trim();
+    i.value=v.split(/\s+/).includes(c.dataset.so)?v:(v+' '+c.dataset.so).trim()});
+}
 
 /* ============ demo ============ */
 function demoData(){DEMO=true;
