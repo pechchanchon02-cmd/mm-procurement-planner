@@ -654,7 +654,7 @@ body.saleview .saleSub{color:#8f8e84}
   @page{size:A4;margin:8mm}
 }
 /* ---- บิลจัดซื้อ (procure-cost) บนการ์ดงาน + แท็บค้างผูก ---- */
-/* ---- บิลจัดซื้อ (procure-cost) บนการ์ดงาน + แท็บบิลค้างผูก ---- */
+/* ---- บิลจัดซื้อ (procure-cost) บนการ์ดงาน + แท็บต้นทุนจัดซื้อ ---- */
 .pcBills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding:8px;background:var(--surface-2);border-radius:10px}
 .pcLbl{font-size:12px;color:var(--ink-3);flex:none;margin-right:2px}
 .pcChip{display:flex;gap:8px;align-items:center;flex:none;border-radius:8px;padding:4px 10px 4px 4px;background:var(--surface);font-size:12px;line-height:1.35;max-width:240px;cursor:pointer;border:1px solid transparent}
@@ -710,6 +710,20 @@ img.pcBig{width:120px;height:150px;object-fit:cover;object-position:top;border-r
 .pcErr{font-size:13px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pcErr b{color:var(--crit-ink);font-weight:600}
 .pcCard.flash{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
+/* แท็บย่อยในต้นทุนจัดซื้อ (เดิมคือหน้า /p ของบอท) + ต้นทุนต่อ SO ในรายการออเดอร์สัปดาห์นี้ */
+.pcTabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.pcTabs button{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;min-height:34px}
+.pcTabs button.on{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}
+.pcTabs button .pcN{font-variant-numeric:tabular-nums;opacity:.75;margin-left:4px}
+.pcGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;font-size:13px;margin-bottom:8px}
+.pcGrid .k{display:block;font-size:11.5px;color:var(--ink-3)}
+.pcTxt summary{font-size:12.5px;color:var(--ink-3);cursor:pointer}.pcTxt pre{white-space:pre-wrap;font:inherit;font-size:12.5px;margin:6px 0 0;color:var(--ink-2)}
+.pcTbl{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pcTbl th{font-size:12px;font-weight:500;color:var(--ink-3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.pcTbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}.pcTbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wkCost{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}.wkCost b{color:var(--ink);font-weight:600}
+.wkCost.none{color:var(--ink-3)}
+button.pcPill{border:0;cursor:pointer;font:inherit;font-size:11.5px}
 @media (max-width:640px){
   .pcTitle .pcAct{margin-left:0;width:100%}
   img.pcBig,.pcPh{width:96px;height:120px}
@@ -733,7 +747,7 @@ img.pcBig{width:120px;height:150px;object-fit:cover;object-position:top;border-r
     <button data-v="sup">ซัพพลายเออร์ <span class="badge zero" id="nSup">0</span></button>
     <button data-v="todo">รอลงแผน <span class="badge zero" id="nTodo">0</span></button>
     <button data-v="kpi">KPI</button>
-    <button data-v="pc" id="tabPc" title="บิลจากกลุ่ม LINE จัดซื้อที่ยังต้องผูก SO / เลือกยอด / แบ่งยอด">บิลค้างผูก <span class="badge zero" id="nPc">0</span></button>
+    <button data-v="pc" id="tabPc" title="ต้นทุนจัดซื้อ: ผูกใบขอจ่าย/รูปบิลจากกลุ่ม LINE จัดซื้อเข้า SO · เลือกยอด · แบ่งยอด (เฉพาะเครื่องทีมจัดซื้อ)">ต้นทุนจัดซื้อ <span class="badge zero" id="nPc">0</span></button>
   </nav>
   <span class="sp"></span>
   <button class="btnG" id="bNew">＋ เปิดงาน</button>
@@ -804,7 +818,7 @@ img.pcBig{width:120px;height:150px;object-fit:cover;object-position:top;border-r
     <div class="fld"><label>สกรีนนอก ไป-กลับ</label><input type="number" id="cL2"></div>
     <div class="fld"><label>คิวสกรีนใน</label><input type="number" id="cL3"></div>
   </div>
-  <div class="fld"><label>ลิงก์ทีมบอทจัดซื้อ (procure-cost) — ตั้งครั้งเดียว ใช้ทั้งบอร์ดทุกเครื่อง · ได้จากบอทเมื่อพิมพ์ ลิงก์ใหม่จัดซื้อ</label>
+  <div class="fld"><label>ลิงก์บอทจัดซื้อ (procure-cost) — เฉพาะเครื่องนี้ (ต้นทุนเห็นเฉพาะเครื่องทีมจัดซื้อ/เพชร) · ง่ายสุด: เปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้อครั้งเดียว เครื่องจะจำเอง</label>
     <input id="cProc" placeholder="https://mm-procure-cost…/p?t=…"></div>
   <div class="fld"><label>รหัสทีม (กันคนนอก/เซล เข้าบอร์ดจัดซื้อ — ว่าง = ไม่ต้องใส่รหัส)</label>
     <input id="cPass" placeholder="เช่น mmplan2569"></div>
@@ -1203,7 +1217,7 @@ async function loadTeamPass(){try{const {data}=await sb.from('app_settings').sel
     return (data&&data.value)||''}catch(e){return ''}}
 function openCfg(){['Url','Key','Sheet','Gid1','Gid2'].forEach(k=>$('#c'+k).value=cfg[k.toLowerCase()]||'');
   if(sb)loadTeamPass().then(v=>{$('#cPass').value=v});
-  $('#cNifty').value=cfg.nifty||'';$('#cProc').value=PCLINK||cfg.proc||'';$('#cWho').value=cfg.who;$('#cL1').value=cfg.l1;$('#cL2').value=cfg.l2;$('#cL3').value=cfg.l3;
+  $('#cNifty').value=cfg.nifty||'';$('#cProc').value=cfg.proc||cfg.procTeam||'';$('#cWho').value=cfg.who;$('#cL1').value=cfg.l1;$('#cL2').value=cfg.l2;$('#cL3').value=cfg.l3;
   $('#modal').classList.add('on')}
 $('#bCfg').onclick=openCfg;
 function niftyTpl(v){            // วางลิงก์ดิบมาก็ได้ เดาตำแหน่งรหัสงานให้เอง
@@ -1212,7 +1226,8 @@ function niftyTpl(v){            // วางลิงก์ดิบมาก�
   while((m=re.exec(v)))last=m;                     // เอาชิ้นสุดท้าย = รหัสงาน ไม่ใช่รหัสโปรเจกต้นทาง
   return last?v.slice(0,last.index)+'{id}'+v.slice(last.index+last[0].length):v;
 }
-$('#cSave').onclick=()=>{cfg={...cfg,nifty:niftyTpl($('#cNifty').value),proc:$('#cProc').value.trim(),url:$('#cUrl').value.trim(),key:$('#cKey').value.trim(),who:$('#cWho').value,
+$('#cSave').onclick=()=>{const pl=$('#cProc').value.trim(),plOld=cfg.proc||cfg.procTeam||'';
+  cfg={...cfg,nifty:niftyTpl($('#cNifty').value),url:$('#cUrl').value.trim(),key:$('#cKey').value.trim(),who:$('#cWho').value,
   sheet:$('#cSheet').value.trim(),gid1:$('#cGid1').value.trim(),gid2:$('#cGid2').value.trim(),
   l1:+$('#cL1').value||7,l2:+$('#cL2').value||5,l3:+$('#cL3').value||4};
   store.set(JSON.stringify(cfg));
@@ -1220,10 +1235,10 @@ $('#cSave').onclick=()=>{cfg={...cfg,nifty:niftyTpl($('#cNifty').value),proc:$('
   if(sb)sb.from('app_settings').upsert({key:'team_pass',value:pw}).then(({error})=>{
     if(error)toast('ตั้งรหัสทีมไม่ได้: '+error.message);
     else{cfg.gate=pw;store.set(JSON.stringify(cfg));toast(pw?'ตั้งรหัสทีมแล้ว — คนอื่นต้องใส่รหัสนี้ครั้งแรก':'ยกเลิกรหัสทีมแล้ว')}});
-  const pl=cfg.proc;
-  if(sb&&pl!==(PCLINK||'')&&(!pl||/^https:\/\/[^ ]+[?&]t=[^ ]+$/.test(pl))){PCLINK=pl;PCD=null;
-    sb.from('app_settings').upsert({key:'procure_link',value:pl}).then(({error})=>{
-      if(error)toast('บันทึกลิงก์บอทจัดซื้อไม่ได้: '+error.message);else{toast(pl?'ต่อบอทจัดซื้อแล้ว — ทุกเครื่องเห็นบิล':'ปิดบิลบนบอร์ดแล้ว');pcLoad()}})}
+  // ลิงก์บอทจัดซื้อเก็บเฉพาะเครื่องนี้ (ไม่เก็บใน Supabase แล้ว — ต้นทุนไม่ไปถึงเครื่องเซล · 16 ธ.ค. 69)
+  if(pl!==plOld&&(!pl||/^https:\/\/[^ ]+[?&]t=[^ ]+$/.test(pl))){
+    if(pl)pcKeep(pl);else{delete cfg.proc;delete cfg.procTeam;store.set(JSON.stringify(cfg))}
+    PCD=null;toast(pl?'เครื่องนี้ต่อบอทจัดซื้อแล้ว':'ปิดต้นทุนจัดซื้อบนเครื่องนี้แล้ว');pcLoad()}
   $('#modal').classList.remove('on');boot()};
 $('#cDemo').onclick=()=>{$('#modal').classList.remove('on');demoData();render();$('#demoBadge').style.display='inline';pcLoad()};
 
@@ -2360,21 +2375,12 @@ async function renderWeek(){
     <div class="supbox" style="padding:12px 14px">
       <div class="wkSec" style="margin-top:0">ออเดอร์สัปดาห์นี้ (${d.weekList.length}) · ${bahtS(tw.value)} · ${pcs(tw.qty)}</div>
       ${d.weekList.length?d.weekList.map(r=>`<div class="wkRow"><span><b>${esc(r.customer||r.so)}</b>
-        <small>${esc(r.so)} · ${esc(thDate(r.date))} · ${pcs(r.qty)}${r.pic?' · '+esc(r.pic):''}</small></span>
+        <small>${esc(r.so)} · ${esc(thDate(r.date))} · ${pcs(r.qty)}${r.pic?' · '+esc(r.pic):''}</small>${pcSoCost(r.so)}</span>
         <span style="display:flex;gap:6px;align-items:center"><span class="pill ${r.type==='sew'?'ok':'muted'}">${r.type==='sew'?'ตัดใหม่':'สต๊อก'}</span><b>${bahtS(r.value)}</b></span></div>`).join('')
         :'<div style="color:var(--ink-3);font-size:12.5px;padding:8px 0">ยังไม่มีออเดอร์เสื้อสัปดาห์นี้</div>'}
-    </div>
-
-    <div class="supbox" style="padding:12px 14px">
-      <div class="wkSec" style="margin-top:0">สรุปของคุณ (3 บรรทัด — ติดไปกับรายงานที่ copy)</div>
-      <div class="fld"><label>1. สัปดาห์นี้ปิดงานอะไรไปบ้าง / ดีลไหนกำลังจะเข้า</label><input id="wkN1" placeholder="เช่น งาน CPF 300 ตัว ตัดใหม่ เข้าแล้ว"></div>
-      <div class="fld"><label>2. ติดอะไร ทำให้งานเดินไม่ได้</label><input id="wkN2" placeholder="เช่น ลูกค้ายังไม่เคาะสี 3 งาน"></div>
-      <div class="fld"><label>3. ต้องการอะไรจากเพชร/เซล</label><input id="wkN3" placeholder="เช่น ขอราคาผ้า C20 ล็อตใหม่"></div>
+      ${d.weekList.length&&pcOn()&&PCD?'<div class="pcSub" style="margin:8px 0 0">ต้นทุน = ใบขอจ่ายจากกลุ่ม LINE จัดซื้อที่ผูก SO นี้ ก่อน VAT ตามบิล (ไม่มีบิลใช้ยอดชีตรอจ่าย) · เห็นเฉพาะเครื่องทีมจัดซื้อ · "รอแบ่ง/ยอด" = มีใบผูก SO นี้แต่ยังไม่นับ กดไปแบ่ง/เลือกยอด</div>':''}
     </div>`;
-  const NKEY='wk.notes.'+(d.who==='all'||d.who==='กิ่ง'?'':d.who+'.')+d.week.from;   // โน้ตแยกต่อคน
-  try{const n=JSON.parse(localStorage.getItem(NKEY)||'{}');['1','2','3'].forEach(i=>{if(n['n'+i])$('#wkN'+i).value=n['n'+i]})}catch(e){}
-  ['1','2','3'].forEach(i=>$('#wkN'+i).oninput=()=>{
-    try{localStorage.setItem(NKEY,JSON.stringify({n1:$('#wkN1').value,n2:$('#wkN2').value,n3:$('#wkN3').value}))}catch(e){}});
+  $$('#wkWrap [data-pcgo]').forEach(b=>b.onclick=()=>pcGo(+b.dataset.pcgo));
   $('#wkWho').onchange=e=>{wkWho=e.target.value;renderWeek()};
   $('#wkPrev').onclick=()=>{wkOff--;renderWeek()};
   $('#wkNext').onclick=()=>{if(wkOff<0){wkOff++;renderWeek()}};
@@ -2383,8 +2389,6 @@ async function renderWeek(){
     const L=[`🎯 ยอดเสื้อ MerchMaker (${team?'ทั้งทีมจัดซื้อ':d.who}) · ${d.week.label}`,'',
       ln('สัปดาห์นี้',tw), ln(`เดือน ${m.label}`,m)+(m.target?` = ${m.pct}% ของเป้า ${bahtS(m.target)}`:''),
       `• ปีเป้า ${y.key}: ${bahtS(y.value)}`+(y.target?` = ${y.pct}% ของเป้า ${bahtS(y.target)} · เหลือ ${bahtS(y.gap)}`:''),''];
-    const n1=$('#wkN1').value.trim(),n2=$('#wkN2').value.trim(),n3=$('#wkN3').value.trim();
-    if(n1||n2||n3)L.push('สรุปจากจัดซื้อ:',n1?'1) '+n1:'',n2?'2) '+n2:'',n3?'3) '+n3:'');
     navigator.clipboard.writeText(L.filter(x=>x!=='').join('\n'))
       .then(()=>toast('copy รายงานแล้ว — เอาไปวางในไลน์ได้เลย')).catch(()=>toast('copy ไม่ได้ ลองใหม่'))};
 }
@@ -2772,11 +2776,27 @@ $('#fFlag').onchange=e=>{filt.flag=e.target.value;render()};
 $('#fType').onchange=e=>{filt.type=e.target.value;render()};
 $('#fDone').onchange=e=>{filt.done=e.target.checked;render()};
 
-/* ============ บิลจัดซื้อ (procure-cost) ============
-   ข้อมูลมาจาก <ลิงก์ทีมบอทจัดซื้อ>/p/data · ลิงก์เก็บใน Supabase app_settings 'procure_link' (ใช้ทั้งบอร์ด ตั้งใน ⚙)
+/* ============ ต้นทุนจัดซื้อ (procure-cost) ============
+   ข้อมูลมาจาก <บอทจัดซื้อ>/p/data · ลิงก์ (โทเคนที่บอทเซ็น) เก็บเฉพาะเครื่องนี้ใน localStorage (16 ธ.ค. 69 — เดิมเก็บใน Supabase ทุกเครื่องเห็น)
+   เครื่องได้ลิงก์เมื่อเปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้อ / ลิงก์จาก ค้างผูก (บอทส่งต่อมาที่ ?v=pc#pc=<โทเคน>) หรือใส่ใน ⚙
    ลิงก์แชร์ (?s ?sup ?wo ?sale) ไม่โหลด/ไม่โชว์บิลเด็ดขาด · ไม่มีราคาขาย/GP — มีแต่ยอดบิลกับยอดชีต */
-let PCD=null,PCERR='',PCLINK='',PCBUSY=false;
-function pcCfg(){try{const u=new URL(PCLINK||cfg.proc||'');const t=u.searchParams.get('t');return t?{base:u.origin,t,url:u.href}:null}catch(e){return null}}
+let PCD=null,PCERR='',PCBUSY=false,pcTab='open';
+const PC_BASE='https://mm-procure-cost.pechchanchon02.workers.dev';
+function pcTokInfo(t){try{const b=String(t).split('.')[0].replace(/-/g,'+').replace(/_/g,'/');
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch(e){return null}}
+// ลิงก์ทีม (ไม่หมดอายุ) เก็บที่ procTeam · ลิงก์ส่วนตัว (7 วัน ชื่อคนอยู่ในลิงก์) เก็บที่ proc — ใช้ส่วนตัวก่อนถ้ายังไม่หมดอายุ
+function pcKeep(link){try{const u=new URL(link),t=u.searchParams.get('t'),p=t&&pcTokInfo(t);if(!p)return false;
+  cfg[p.t?'procTeam':'proc']=u.origin+'/p?t='+encodeURIComponent(t);store.set(JSON.stringify(cfg));return true}catch(e){return false}}
+function pcIntake(){
+  const h=location.hash.match(/^#pc=([A-Za-z0-9_.%-]+)/);
+  if(h){if(!isShareView())pcKeep(PC_BASE+'/p?t='+h[1]);history.replaceState(null,'',location.pathname+location.search)}
+  const v=(new URLSearchParams(location.search).get('v')||'').replace(/[^a-z]/g,'');
+  if(v&&!isShareView()&&document.querySelector('.tabs [data-v="'+v+'"]')){view=v;$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}}
+function pcCfg(){const now=Date.now();
+  for(const l of [cfg.proc,cfg.procTeam]){if(!l)continue;
+    try{const u=new URL(l),t=u.searchParams.get('t'),p=t&&pcTokInfo(t);
+      if(p&&(p.t||p.e>now+60e3))return {base:u.origin,t,url:u.href,team:!!p.t,name:p.n||''}}catch(e){}}
+  return null}
 function isShareView(){const q=new URLSearchParams(location.search);return !!(q.get('sale')||q.get('s')||q.get('sup')||q.get('wo'))}
 function pcOn(){return !!pcCfg()&&!isShareView()}
 const pcF=id=>{const c=pcCfg();return c.base+'/f/'+encodeURIComponent(id)+'?t='+encodeURIComponent(c.t)};
@@ -2785,24 +2805,34 @@ const pcT=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleString('th-TH',{d
 const pcHM=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})};
 const pcGap=m=>m<120?m+' นาที':m<2880?Math.round(m/60)+' ชม.':Math.round(m/1440)+' วัน';
 const pcSt=r=>r.status==='so'?r.so:({stock:'สต๊อก',sample:'ตัวอย่าง',ignore:'ไม่ใช่ใบขอจ่าย',mixed:'ผสม'}[r.status]||'');
-async function pcLink(){if(PCLINK||!sb||DEMO)return;
-  try{const {data}=await sb.from('app_settings').select('value').eq('key','procure_link').maybeSingle();PCLINK=(data&&data.value)||''}catch(e){}}
 async function pcLoad(quiet){
   const tab=$('#tabPc');if(tab)tab.hidden=isShareView();
   if(isShareView()){PCD=null;return}
-  await pcLink();
-  if(!pcOn()){PCD=null;pcBadge();if(view==='pc')render();return}
+  if(!pcOn()){PCD=null;pcBadge();if(view==='pc'||view==='wk')render();return}
   if(PCBUSY)return;PCBUSY=true;
   const c=pcCfg();
   try{const r=await fetch(c.base+'/p/data?t='+encodeURIComponent(c.t));
-    if(!r.ok)throw new Error(r.status===403?'ลิงก์ทีมบอทจัดซื้อใช้ไม่ได้แล้ว (อาจมีการออกลิงก์ใหม่) — ใส่ลิงก์ใหม่ใน ⚙':'เซิร์ฟเวอร์ตอบ '+r.status);
-    const d=await r.json();d.byId={};d.reqs.forEach(x=>d.byId[x.id]=x);PCD=d;PCERR=''}
+    if(r.status===403){   // ลิงก์ถูกเปลี่ยน (ลิงก์ใหม่จัดซื้อ) — ลืมลิงก์นี้ ให้เปิดลิงก์ที่ปักหมุดใหม่
+      if(c.team)delete cfg.procTeam;else delete cfg.proc;store.set(JSON.stringify(cfg));PCBUSY=false;PCD=null;
+      if(pcCfg())return pcLoad(quiet);
+      PCERR='ลิงก์บอทจัดซื้อในเครื่องนี้ใช้ไม่ได้แล้ว — เปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้ออีกครั้ง';pcBadge();if(view==='pc'||view==='wk')render();return}
+    if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบ '+r.status);
+    const d=await r.json();d.byId={};d.reqs.forEach(x=>d.byId[x.id]=x);d.bySo=d.bySo||{};d.done=d.done||[];d.sheetOnly=d.sheetOnly||[];PCD=d;PCERR=''}
   catch(e){PCERR=String(e.message||e);if(/fetch/i.test(PCERR))PCERR='เน็ตหลุดหรือบอทไม่ตอบ'}
   PCBUSY=false;pcBadge();
-  if(view==='running'||(view==='pc'&&!quiet))render()}
+  if(view==='running'||view==='wk'||(view==='pc'&&!quiet))render()}
+// ต้นทุนของ SO หนึ่งตัว ในรายการออเดอร์สัปดาห์นี้ (เฉพาะเครื่องที่ต่อบอทจัดซื้อ)
+function pcSoCost(so){
+  if(!pcOn()||!PCD||!so)return '';
+  const c=PCD.bySo[so];
+  const wait=c&&c.pending?` <button type="button" class="pcPill warn" data-pcgo="${c.wait[0]||''}" title="มีใบที่ผูก SO นี้แต่ยังรอแบ่งหลาย SO / รอเลือกยอด / ยังไม่มียอด — ยังไม่นับในต้นทุน">รอแบ่ง/ยอด ${c.pending} ใบ</button>`:'';
+  if(!c||!(c.n+c.sheet))return `<span class="wkCost none">ต้นทุน — ${wait?'ยังไม่นับ':'ยังไม่มีบิลผูก SO นี้'}</span>${wait}`;
+  return `<span class="wkCost" title="ก่อน VAT ตามบิล · ใบที่ไม่มีบิลใช้ยอดชีตรอจ่าย${c.sheet?' · รวม '+c.sheet+' แถวจากชีตที่ไม่เจอในแชท':''}">ต้นทุน <b>${pcM(c.cost)}</b> (${c.n+c.sheet} ใบ)</span>${wait}`}
 function pcCount(){if(!PCD)return 0;return new Set([...PCD.open,...PCD.mismatch,...PCD.needSplit]).size+PCD.loose.length}
 function pcBadge(){const b=$('#nPc');if(!b)return;const n=pcCount();b.textContent=n;b.className='badge'+(n?'':' zero')}
-function pcGo(id){view='pc';$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v==='pc'));render();
+function pcGo(id){view='pc';$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v==='pc'));
+  if(PCD)pcTab=[...PCD.mismatch,...PCD.needSplit,...PCD.open].includes(id)?'open':PCD.done.includes(id)?'done':pcTab;
+  render();
   const el=document.getElementById('pcr'+id);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
 // การ์ดงาน: บิลของเลขงานนี้ (รูป · ร้าน · ยอด · SO) · สถานะเดียวต่อบิล: ยอดไม่ตรง (แดง) > ยังไม่ผูก SO (เหลือง)
 function pcBills(ids){
@@ -2817,9 +2847,9 @@ function pcBills(ids){
       :b?pcM(r.amt_pick==='sheet'?r.sheet_amount:(b.ex_vat??b.total))+(b.ex_vat!=null&&r.amt_pick!=='sheet'?' <span class="pcMu">ก่อน VAT</span>':'')
       :r.sheet_amount!=null?'ชีต '+pcM(r.sheet_amount):'<span class="pcMu">ยังไม่อ่านยอด</span>';
     const st=red?`<span class="pcPill crit">≠ ชีต ${pcM(s.mis_sheet)}</span>`:r.status==='open'?'<span class="pcPill warn">ยังไม่ผูก SO</span>':`<span class="pcSo">${esc(pcSt(r))}</span>`;
-    return `<div class="pcChip" role="button" tabindex="0" data-pcreq="${r.id}" title="ใบขอจ่าย #${r.id} — กดเพื่อดูในแท็บบิลค้างผูก · กดรูปเพื่อดูเต็ม">${f?`<img class="pcT" src="${esc(pcF(f.id))}" loading="lazy" alt="รูปบิล ${esc((b&&b.supplier)||r.supplier||'')}">`:'<span class="pcNo">ไม่มีรูป</span>'}
+    return `<div class="pcChip" role="button" tabindex="0" data-pcreq="${r.id}" title="ใบขอจ่าย #${r.id} — กดเพื่อดูในแท็บต้นทุนจัดซื้อ · กดรูปเพื่อดูเต็ม">${f?`<img class="pcT" src="${esc(pcF(f.id))}" loading="lazy" alt="รูปบิล ${esc((b&&b.supplier)||r.supplier||'')}">`:'<span class="pcNo">ไม่มีรูป</span>'}
       <div class="pcTx"><div><b>${esc((b&&b.supplier)||r.supplier||'—')}</b></div><div class="pcAmtTx">${amt}</div><div>${st}</div></div></div>`}).join('')}${out.length>4?`<span class="pcMore">อีก ${out.length-4}</span>`:''}</div>`}
-// แท็บบิลค้างผูก
+// แท็บต้นทุนจัดซื้อ (ค้างผูก / รูปไม่มีใบ / ผูกแล้วล่าสุด / อยู่ในชีตแต่ไม่เจอในแชท)
 function pcHead(r,pill){return `<div class="pcCard" id="pcr${r.id}" data-id="${r.id}"><div class="pcHd">${pill} <b>${esc(r.jobs||'ไม่มีเลขงาน')} · ${esc(r.supplier||'—')}</b><span class="pcMu">${r.item?esc(r.item)+' · ':''}${esc(r.name)} · ${pcT(r.at)}${r.po?' · '+esc(r.po):''} · ใบ #${r.id}</span></div>`}
 function pcThumbs(r){const fs=r.files||[];if(!fs.length)return '<div class="pcPh">ยังไม่มีรูปบิล</div>';
   return '<div class="pcThs">'+fs.map(f=>f.stored?`<img class="thumb pcBig" src="${esc(pcF(f.id))}" loading="lazy" alt="รูปบิล">`:`<div class="pcPh">${f.archived?'ย้ายรูปไปเก็บในเครื่องแล้ว':'ไม่มีไฟล์รูป'}</div>`).join('')+'</div>'}
@@ -2846,35 +2876,59 @@ function pcOpen(r){
     ${(r.suggest||[]).length?`<div class="pcBtns">${r.suggest.map(so=>`<button class="pcChipSo" data-so="${esc(so)}">${esc(so)}</button>`).join('')}</div>`:''}
     <div class="pcSoRow"><input class="pcSoIn" placeholder="SO เช่น SO26090032 (หลาย SO เว้นวรรค)" autocomplete="off" aria-label="เลข SO"><button class="btnG pcPick" data-st="so">บันทึก SO</button><button class="btn2 pcPick" data-st="stock">สต๊อก</button><button class="btn2 pcPick" data-st="sample">ตัวอย่าง</button><button class="btn2 pcPick" data-st="ignore">ไม่ใช่ใบขอจ่าย</button></div>
     <div class="pcMsg"></div></div></div></div>`}
+// ผูกแล้วล่าสุด: ดู/แก้ที่ผูกไว้ (บันทึกชื่อคนแก้เหมือนเดิม)
+function pcDone(r){
+  const pill=r.status==='so'?'good':r.status==='ignore'?'':'info';
+  const bs=(r.bills||[]).filter(b=>b.ex_vat!=null||b.total!=null);
+  const billAmt=bs.length?pcM(bs.reduce((a,b)=>a+(+(b.ex_vat??b.total)),0))+(bs.every(b=>b.ex_vat!=null)?' <span class="pcMu">ก่อน VAT</span>':''):'<span class="pcMu">ยังไม่อ่าน</span>';
+  return pcHead(r,`<span class="pcPill ${pill}">${esc(pcSt(r)||r.status)}</span>`)+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide">
+    <div class="pcGrid"><div><span class="k">ยอดบิล</span>${billAmt}</div><div><span class="k">ยอดตามชีต</span>${r.sheet_amount!=null?pcM(r.sheet_amount):'<span class="pcMu">ยังไม่เจอในชีต</span>'}</div>
+      <div><span class="k">ผูกโดย</span>${esc(r.by||'')}${r.pick_at?' · '+pcT(r.pick_at):''}</div>${r.mis?`<div><span class="k">ยอดบิล ≠ ชีต</span>${r.amt_pick?'เลือกยอด'+(r.amt_pick==='bill'?'บิล':'ชีต')+' · '+esc(r.amt_by):'<b style="color:var(--crit-ink)">ยังไม่เลือก</b>'}</div>`:''}</div>
+    ${r.text?`<details class="pcTxt"><summary>ข้อความในแชท</summary><pre>${esc(r.text)}</pre></details>`:''}
+    <div class="pcSoRow"><input class="pcSoIn" placeholder="แก้ SO เช่น SO26090032 (หลาย SO เว้นวรรค)" autocomplete="off" aria-label="เลข SO" value="${esc(r.pick_status==='so'?r.so:'')}"><button class="btnG pcPick" data-st="so">บันทึก SO</button><button class="btn2 pcPick" data-st="stock">สต๊อก</button><button class="btn2 pcPick" data-st="sample">ตัวอย่าง</button><button class="btn2 pcPick" data-st="ignore">ไม่ใช่ใบขอจ่าย</button>${r.pick_status?'<button class="btn2 pcPick" data-st="auto" title="ให้บอทผูกเองตามเลขงาน">ล้างที่เลือก</button>':''}</div>
+    <div class="pcMsg"></div></div></div></div>`}
+function pcSheet(rows){
+  return `<table class="pcTbl"><thead><tr><th>วันที่</th><th>PO/PR</th><th>เลขงาน</th><th>ร้าน</th><th>รายการ</th><th>SO</th><th class="n">ยอดตามชีต</th></tr></thead><tbody>${rows.map(s=>
+    `<tr><td>${esc(s.date||'')}</td><td>${esc(s.po||'')}</td><td>${esc(s.jobs||'')}</td><td>${esc(s.supplier||'')}</td><td>${esc(s.item||'')}</td><td>${esc(s.so||'')}</td><td class="n">${pcM(s.amount)}</td></tr>`).join('')}</tbody></table>`}
 function renderPC(){
   const W=$('#pcWrap');
-  const title=(stamp,act)=>`<div class="pcTitle"><h2>บิลค้างผูก</h2><span class="pcStamp">${stamp}</span><span class="pcAct">${act||''}</span></div>`;
-  if(!pcOn()){W.innerHTML=title('','')+`<div class="pcEmpty"><h3>ยังไม่ได้ต่อกับบอทจัดซื้อ</h3><p>ใส่ลิงก์ทีมบอทจัดซื้อใน ⚙ ตั้งค่า (ช่องลิงก์ทีมบอทจัดซื้อ) ครั้งเดียว แล้วบิลจะขึ้นที่นี่ทุกเครื่อง</p></div>`;return}
-  if(!PCD){W.innerHTML=title(PCERR?'':'กำลังโหลด…','')+(PCERR?`<div class="pcErr"><b>โหลดบิลไม่ได้</b> ${esc(PCERR)} <button class="btn2" id="pcRe">ลองใหม่</button></div>`
+  const title=(stamp,act)=>`<div class="pcTitle"><h2>ต้นทุนจัดซื้อ — ผูกใบขอจ่ายเข้า SO</h2><span class="pcStamp">${stamp}</span><span class="pcAct">${act||''}</span></div>`;
+  if(!pcOn()){W.innerHTML=title('','')+`<div class="pcEmpty"><h3>เครื่องนี้ยังไม่ได้ต่อกับบอทจัดซื้อ</h3><p>ต้นทุนเห็นเฉพาะเครื่องของทีมจัดซื้อกับเพชร · เปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้อ (หรือพิมพ์ ค้างผูก ในกลุ่มแล้วกดลิงก์) หนึ่งครั้ง เครื่องนี้จะจำไว้และพามาที่แท็บนี้</p>${PCERR?`<p style="margin-top:8px;color:var(--crit-ink)">${esc(PCERR)}</p>`:''}</div>`;return}
+  if(!PCD){W.innerHTML=title(PCERR?'':'กำลังโหลด…','')+(PCERR?`<div class="pcErr"><b>โหลดไม่ได้</b> ${esc(PCERR)} <button class="btn2" id="pcRe">ลองใหม่</button></div>`
       :'<div class="pcCard"><span class="pcSk" style="width:40%"></span><span class="pcSk" style="width:70%"></span><span class="pcSk" style="width:55%"></span></div>');
     const re=$('#pcRe');if(re)re.onclick=()=>pcLoad();if(!PCERR)pcLoad();return}
   const R=id=>PCD.byId[id],L=a=>a.map(R).filter(Boolean);
   const ms=new Set(PCD.mismatch),sp=new Set(PCD.needSplit);
   const spl=PCD.needSplit.filter(x=>!ms.has(x)),op=PCD.open.filter(x=>!ms.has(x)&&!sp.has(x));
-  const act=`<span class="pcWho">คนบันทึก <b>${esc(cfg.who||'ยังไม่เลือก')}</b></span><button class="btn2" id="pcRe">โหลดใหม่</button><button class="btn2" id="pcFull">เปิดหน้าเต็ม</button>`;
+  const c=pcCfg();
+  const act=`<span class="pcWho">คนบันทึก <b>${esc(c.team?(cfg.who||'ยังไม่เลือก'):c.name)}</b></span><button class="btn2" id="pcRe">โหลดใหม่</button>`;
   const head=title('อัปเดต '+pcHM(PCD.at)+' · มีต้นทุน เฉพาะทีมจัดซื้อกับเพชร',act)+(PCERR?`<div class="pcErr"><b>โหลดรอบล่าสุดไม่ได้</b> ${esc(PCERR)} · ที่เห็นคือข้อมูลเมื่อ ${pcHM(PCD.at)}</div>`:'');
-  if(!PCD.reqs.length&&!PCD.loose.length){W.innerHTML=head+`<div class="pcEmpty"><h3>ยังไม่มีบิล</h3><p>เมื่อทีมส่งใบขอจ่ายกับรูปบิลในกลุ่ม LINE จัดซื้อ บิลจะขึ้นที่นี่และบนการ์ดงานในหน้า Running</p></div>`;wirePC();return}
+  const nOpen=new Set([...PCD.mismatch,...PCD.needSplit,...PCD.open]).size;
+  const tabs=[['open','ค้างผูก',nOpen],['loose','รูปไม่มีใบ',PCD.loose.length],['done','ผูกแล้วล่าสุด',PCD.done.length],['sheet','อยู่ในชีตแต่ไม่เจอในแชท',PCD.sheetOnly.length]];
+  const nav=`<div class="pcTabs" role="tablist">${tabs.map(([k,l,n])=>`<button type="button" role="tab" data-pct="${k}" class="${pcTab===k?'on':''}" aria-selected="${pcTab===k}">${l}<span class="pcN">${n}</span></button>`).join('')}</div>`;
   const sec=(t,sub,n,body)=>`<section class="pcSec"><h3 class="pcH">${t} <span class="pcN">${n}</span></h3><p class="pcSub">${sub}</p>${n?body:'<div class="pcNone">ไม่มีรายการ</div>'}</section>`;
-  W.innerHTML=head
+  let body;
+  if(pcTab==='loose')body=sec('รูปบิลที่ยังไม่มีใบ','ห่างจากใบขอจ่ายเกิน 15 นาที ใกล้สองใบเท่ากัน หรือไม่มีข้อความใบขอจ่าย',PCD.loose.length,PCD.loose.map(pcLoose).join(''));
+  else if(pcTab==='done')body=sec('ผูกแล้วล่าสุด','ใบที่บอทหรือทีมผูกแล้ว (ล่าสุดก่อน) · แก้ได้ ระบบบันทึกชื่อคนแก้',PCD.done.length,L(PCD.done).map(pcDone).join(''));
+  else if(pcTab==='sheet')body=sec('อยู่ในชีตรอจ่ายแต่ไม่เจอในแชท','แถว PO/PR ในชีตรอจ่ายที่ไม่มีใบขอจ่ายในกลุ่ม LINE (อ่านอย่างเดียว · ชีตอัปเดตวันละครั้ง'+(PCD.sheetAt?' ล่าสุด '+pcT(PCD.sheetAt):'')+')',PCD.sheetOnly.length,pcSheet(PCD.sheetOnly));
+  else body=(!PCD.reqs.length&&!PCD.loose.length?`<div class="pcEmpty" style="margin-top:14px"><h3>ยังไม่มีบิล</h3><p>เมื่อทีมส่งใบขอจ่ายกับรูปบิลในกลุ่ม LINE จัดซื้อ บิลจะขึ้นที่นี่และบนการ์ดงานในหน้า Running</p></div>`:'')
     +sec('ยอดบิลไม่ตรงชีต','ดูรูปบิลแล้วเลือกยอดที่ถูก ใบนี้ถึงจะนับเป็นต้นทุน',PCD.mismatch.length,L(PCD.mismatch).map(pcMis).join(''))
-    +sec('รูปบิลที่ยังไม่มีใบ','ห่างจากใบขอจ่ายเกิน 15 นาที ใกล้สองใบเท่ากัน หรือไม่มีข้อความใบขอจ่าย',PCD.loose.length,PCD.loose.map(pcLoose).join(''))
     +sec('ต้องแบ่งต้นทุนหลาย SO','ใส่ยอดของแต่ละ SO ให้รวมเท่ายอดฐานพอดี',spl.length,L(spl).map(pcSplit).join(''))
-    +sec('ยังไม่ผูก SO','เลือก SO ที่แนะนำ หรือพิมพ์ SO เอง',op.length,L(op).map(pcOpen).join(''));
+    +sec('ยังไม่ผูก SO','เลือก SO ที่แนะนำ หรือพิมพ์ SO เอง',op.length,L(op).map(pcOpen).join(''))
+    +(PCD.loose.length?`<p class="pcSub" style="margin-top:14px">มีรูปบิลที่ยังไม่มีใบอีก ${PCD.loose.length} รูป — ดูในแท็บ <a href="#" data-pcto="loose">รูปไม่มีใบ</a></p>`:'');
+  W.innerHTML=head+nav+body;
+  $$('#pcWrap [data-pct]').forEach(b=>b.onclick=()=>{pcTab=b.dataset.pct;renderPC()});
+  $$('#pcWrap [data-pcto]').forEach(a=>a.onclick=e=>{e.preventDefault();pcTab=a.dataset.pcto;renderPC();window.scrollTo(0,0)});
   wirePC()}
 async function pcPost(path,body){
-  if(!cfg.who){askWho();return {ok:false,error:'เลือกชื่อก่อน แล้วกดอีกครั้ง'}}
   const c=pcCfg();
-  try{const r=await fetch(c.base+path+'?t='+encodeURIComponent(c.t),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,by:cfg.who})});
+  if(!c)return {ok:false,error:'เครื่องนี้ยังไม่ได้ต่อบอทจัดซื้อ'};
+  if(c.team&&!cfg.who){askWho();return {ok:false,error:'เลือกชื่อก่อน แล้วกดอีกครั้ง'}}   // ลิงก์ส่วนตัว: ชื่อมาจากลิงก์เอง
+  try{const r=await fetch(c.base+path+'?t='+encodeURIComponent(c.t),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,by:cfg.who||c.name})});
     return await r.json()}catch(e){return {ok:false,error:'เน็ตหลุด ลองใหม่'}}}
 const pcS2=n=>Math.round(+n*100);
 function wirePC(){
   const re=$('#pcRe');if(re)re.onclick=()=>pcLoad();
-  const fu=$('#pcFull');if(fu)fu.onclick=()=>{const c=pcCfg();if(c)window.open(c.url,'_blank','noopener')};
   const say=(card,cls,t)=>{const m=card.querySelector('.pcMsg');m.className='pcMsg '+cls;m.textContent=t};
   const done=(card,t)=>{say(card,'ok',t);card.classList.add('ok');pcLoad(true)};
   $$('#pcWrap .pcAmt').forEach(b=>b.onclick=async()=>{const card=b.closest('.pcCard');say(card,'','กำลังบันทึก…');
@@ -3289,6 +3343,7 @@ function renderWOPrint(w){
     <div class="gal">${w.images.map(u=>`<figure><img src="${esc(u)}"></figure>`).join('')}</div></div>`:''}`;
 }
 
+pcIntake();
 boot();
 </script>
 </body>
