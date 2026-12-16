@@ -747,7 +747,7 @@ button.pcPill{border:0;cursor:pointer;font:inherit;font-size:11.5px}
     <button data-v="sup">ซัพพลายเออร์ <span class="badge zero" id="nSup">0</span></button>
     <button data-v="todo">รอลงแผน <span class="badge zero" id="nTodo">0</span></button>
     <button data-v="kpi">KPI</button>
-    <button data-v="pc" id="tabPc" title="ต้นทุนจัดซื้อ: ผูกใบขอจ่าย/รูปบิลจากกลุ่ม LINE จัดซื้อเข้า SO · เลือกยอด · แบ่งยอด (เฉพาะเครื่องทีมจัดซื้อ)">ต้นทุนจัดซื้อ <span class="badge zero" id="nPc">0</span></button>
+    <button data-v="pc" id="tabPc" title="ต้นทุนจัดซื้อ: ผูกใบขอจ่าย/รูปบิลจากกลุ่ม LINE จัดซื้อเข้า SO · เลือกยอด · แบ่งยอด (ลิงก์เซลไม่เห็น)">ต้นทุนจัดซื้อ <span class="badge zero" id="nPc">0</span></button>
   </nav>
   <span class="sp"></span>
   <button class="btnG" id="bNew">＋ เปิดงาน</button>
@@ -818,7 +818,7 @@ button.pcPill{border:0;cursor:pointer;font:inherit;font-size:11.5px}
     <div class="fld"><label>สกรีนนอก ไป-กลับ</label><input type="number" id="cL2"></div>
     <div class="fld"><label>คิวสกรีนใน</label><input type="number" id="cL3"></div>
   </div>
-  <div class="fld"><label>ลิงก์บอทจัดซื้อ (procure-cost) — เฉพาะเครื่องนี้ (ต้นทุนเห็นเฉพาะเครื่องทีมจัดซื้อ/เพชร) · ง่ายสุด: เปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้อครั้งเดียว เครื่องจะจำเอง</label>
+  <div class="fld"><label>ลิงก์บอทจัดซื้อ (procure-cost) — ลิงก์ทีมใช้กับทุกเครื่อง (เก็บใน Supabase) · ลิงก์เซลไม่เห็นต้นทุน · ปกติไม่ต้องแก้</label>
     <input id="cProc" placeholder="https://mm-procure-cost…/p?t=…"></div>
   <div class="fld"><label>รหัสทีม (กันคนนอก/เซล เข้าบอร์ดจัดซื้อ — ว่าง = ไม่ต้องใส่รหัส)</label>
     <input id="cPass" placeholder="เช่น mmplan2569"></div>
@@ -1235,9 +1235,11 @@ $('#cSave').onclick=()=>{const pl=$('#cProc').value.trim(),plOld=cfg.proc||cfg.p
   if(sb)sb.from('app_settings').upsert({key:'team_pass',value:pw}).then(({error})=>{
     if(error)toast('ตั้งรหัสทีมไม่ได้: '+error.message);
     else{cfg.gate=pw;store.set(JSON.stringify(cfg));toast(pw?'ตั้งรหัสทีมแล้ว — คนอื่นต้องใส่รหัสนี้ครั้งแรก':'ยกเลิกรหัสทีมแล้ว')}});
-  // ลิงก์บอทจัดซื้อเก็บเฉพาะเครื่องนี้ (ไม่เก็บใน Supabase แล้ว — ต้นทุนไม่ไปถึงเครื่องเซล · 16 ธ.ค. 69)
+  // ลิงก์ทีมบอทจัดซื้อ → Supabase ทุกเครื่องเห็นต้นทุน (เพชร 16 ธ.ค. 69: ทุกลิงก์เห็นต้นทุน ยกเว้นลิงก์เซล) · ลิงก์ส่วนตัวเก็บเฉพาะเครื่อง
   if(pl!==plOld&&(!pl||/^https:\/\/[^ ]+[?&]t=[^ ]+$/.test(pl))){
-    if(pl)pcKeep(pl);else{delete cfg.proc;delete cfg.procTeam;store.set(JSON.stringify(cfg))}
+    if(pl){pcKeep(pl);const ti=pcTokInfo(new URL(pl).searchParams.get('t'));
+      if(ti&&ti.t&&sb)sb.from('app_settings').upsert({key:'procure_link',value:pl}).then(({error})=>{if(error)toast('บันทึกลิงก์ทีมไม่ได้: '+error.message);else PCLINK=pl})}
+    else{delete cfg.proc;delete cfg.procTeam;store.set(JSON.stringify(cfg))}
     PCD=null;toast(pl?'เครื่องนี้ต่อบอทจัดซื้อแล้ว':'ปิดต้นทุนจัดซื้อบนเครื่องนี้แล้ว');pcLoad()}
   $('#modal').classList.remove('on');boot()};
 $('#cDemo').onclick=()=>{$('#modal').classList.remove('on');demoData();render();$('#demoBadge').style.display='inline';pcLoad()};
@@ -2378,7 +2380,7 @@ async function renderWeek(){
         <small>${esc(r.so)} · ${esc(thDate(r.date))} · ${pcs(r.qty)}${r.pic?' · '+esc(r.pic):''}</small>${pcSoCost(r.so)}</span>
         <span style="display:flex;gap:6px;align-items:center"><span class="pill ${r.type==='sew'?'ok':'muted'}">${r.type==='sew'?'ตัดใหม่':'สต๊อก'}</span><b>${bahtS(r.value)}</b></span></div>`).join('')
         :'<div style="color:var(--ink-3);font-size:12.5px;padding:8px 0">ยังไม่มีออเดอร์เสื้อสัปดาห์นี้</div>'}
-      ${d.weekList.length&&pcOn()&&PCD?'<div class="pcSub" style="margin:8px 0 0">ต้นทุน = ใบขอจ่ายจากกลุ่ม LINE จัดซื้อที่ผูก SO นี้ ก่อน VAT ตามบิล (ไม่มีบิลใช้ยอดชีตรอจ่าย) · เห็นเฉพาะเครื่องทีมจัดซื้อ · "รอแบ่ง/ยอด" = มีใบผูก SO นี้แต่ยังไม่นับ กดไปแบ่ง/เลือกยอด</div>':''}
+      ${d.weekList.length&&pcOn()&&PCD?'<div class="pcSub" style="margin:8px 0 0">ต้นทุน = ใบขอจ่ายจากกลุ่ม LINE จัดซื้อที่ผูก SO นี้ ก่อน VAT ตามบิล (ไม่มีบิลใช้ยอดชีตรอจ่าย) · ลิงก์เซลไม่เห็น · "รอแบ่ง/ยอด" = มีใบผูก SO นี้แต่ยังไม่นับ กดไปแบ่ง/เลือกยอด</div>':''}
     </div>`;
   $$('#wkWrap [data-pcgo]').forEach(b=>b.onclick=()=>pcGo(+b.dataset.pcgo));
   $('#wkWho').onchange=e=>{wkWho=e.target.value;renderWeek()};
@@ -2777,11 +2779,14 @@ $('#fType').onchange=e=>{filt.type=e.target.value;render()};
 $('#fDone').onchange=e=>{filt.done=e.target.checked;render()};
 
 /* ============ ต้นทุนจัดซื้อ (procure-cost) ============
-   ข้อมูลมาจาก <บอทจัดซื้อ>/p/data · ลิงก์ (โทเคนที่บอทเซ็น) เก็บเฉพาะเครื่องนี้ใน localStorage (16 ธ.ค. 69 — เดิมเก็บใน Supabase ทุกเครื่องเห็น)
+   ข้อมูลมาจาก <บอทจัดซื้อ>/p/data · ลิงก์ทีม (โทเคนที่บอทเซ็น) อ่านจาก Supabase app_settings procure_link ทุกเครื่องเห็นต้นทุน (เพชร 16 ธ.ค. 69) · ลิงก์ที่เปิดจาก LINE (#pc=) เก็บในเครื่องและใช้ก่อน · ลิงก์เซล/ช่าง/ใบงานไม่โหลด
    เครื่องได้ลิงก์เมื่อเปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้อ / ลิงก์จาก ค้างผูก (บอทส่งต่อมาที่ ?v=pc#pc=<โทเคน>) หรือใส่ใน ⚙
    ลิงก์แชร์ (?s ?sup ?wo ?sale) ไม่โหลด/ไม่โชว์บิลเด็ดขาด · ไม่มีราคาขาย/GP — มีแต่ยอดบิลกับยอดชีต */
 let PCD=null,PCERR='',PCBUSY=false,pcTab='open';
 const PC_BASE='https://mm-procure-cost.pechchanchon02.workers.dev';
+let PCLINK='',PCLINK_AT=0;   // ลิงก์ทีมจาก Supabase (ทุกเครื่อง)
+async function pcShared(force){if(isShareView()||!sb||DEMO)return;if(!force&&PCLINK&&Date.now()-PCLINK_AT<30*60e3)return;
+  try{const {data}=await sb.from('app_settings').select('value').eq('key','procure_link').maybeSingle();PCLINK=(data&&data.value)||'';PCLINK_AT=Date.now()}catch(e){}}
 function pcTokInfo(t){try{const b=String(t).split('.')[0].replace(/-/g,'+').replace(/_/g,'/');
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch(e){return null}}
 // ลิงก์ทีม (ไม่หมดอายุ) เก็บที่ procTeam · ลิงก์ส่วนตัว (7 วัน ชื่อคนอยู่ในลิงก์) เก็บที่ proc — ใช้ส่วนตัวก่อนถ้ายังไม่หมดอายุ
@@ -2793,7 +2798,7 @@ function pcIntake(){
   const v=(new URLSearchParams(location.search).get('v')||'').replace(/[^a-z]/g,'');
   if(v&&!isShareView()&&document.querySelector('.tabs [data-v="'+v+'"]')){view=v;$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}}
 function pcCfg(){const now=Date.now();
-  for(const l of [cfg.proc,cfg.procTeam]){if(!l)continue;
+  for(const l of [cfg.proc,cfg.procTeam,PCLINK]){if(!l)continue;
     try{const u=new URL(l),t=u.searchParams.get('t'),p=t&&pcTokInfo(t);
       if(p&&(p.t||p.e>now+60e3))return {base:u.origin,t,url:u.href,team:!!p.t,name:p.n||''}}catch(e){}}
   return null}
@@ -2808,20 +2813,22 @@ const pcSt=r=>r.status==='so'?r.so:({stock:'สต๊อก',sample:'ตัว�
 async function pcLoad(quiet){
   const tab=$('#tabPc');if(tab)tab.hidden=isShareView();
   if(isShareView()){PCD=null;return}
+  await pcShared();
   if(!pcOn()){PCD=null;pcBadge();if(view==='pc'||view==='wk')render();return}
   if(PCBUSY)return;PCBUSY=true;
   const c=pcCfg();
   try{const r=await fetch(c.base+'/p/data?t='+encodeURIComponent(c.t));
     if(r.status===403){   // ลิงก์ถูกเปลี่ยน (ลิงก์ใหม่จัดซื้อ) — ลืมลิงก์นี้ ให้เปิดลิงก์ที่ปักหมุดใหม่
-      if(c.team)delete cfg.procTeam;else delete cfg.proc;store.set(JSON.stringify(cfg));PCBUSY=false;PCD=null;
+      if(c.url===PCLINK){PCLINK='';PCLINK_AT=0}else if(c.team)delete cfg.procTeam;else delete cfg.proc;store.set(JSON.stringify(cfg));PCBUSY=false;PCD=null;
       if(pcCfg())return pcLoad(quiet);
-      PCERR='ลิงก์บอทจัดซื้อในเครื่องนี้ใช้ไม่ได้แล้ว — เปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้ออีกครั้ง';pcBadge();if(view==='pc'||view==='wk')render();return}
+      await pcShared(true);if(pcCfg())return pcLoad(quiet);
+      PCERR='ลิงก์บอทจัดซื้อใช้ไม่ได้แล้ว (มีการเปลี่ยนลิงก์ทีม) — วางลิงก์ทีมใหม่ใน ⚙ ครั้งเดียว ทุกเครื่องจะใช้ตาม';pcBadge();if(view==='pc'||view==='wk')render();return}
     if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบ '+r.status);
     const d=await r.json();d.byId={};d.reqs.forEach(x=>d.byId[x.id]=x);d.bySo=d.bySo||{};d.done=d.done||[];d.sheetOnly=d.sheetOnly||[];PCD=d;PCERR=''}
   catch(e){PCERR=String(e.message||e);if(/fetch/i.test(PCERR))PCERR='เน็ตหลุดหรือบอทไม่ตอบ'}
   PCBUSY=false;pcBadge();
   if(view==='running'||view==='wk'||(view==='pc'&&!quiet))render()}
-// ต้นทุนของ SO หนึ่งตัว ในรายการออเดอร์สัปดาห์นี้ (เฉพาะเครื่องที่ต่อบอทจัดซื้อ)
+// ต้นทุนของ SO หนึ่งตัว ในรายการออเดอร์สัปดาห์นี้ (ไม่โหลดบนลิงก์เซล/ช่าง/ใบงาน)
 function pcSoCost(so){
   if(!pcOn()||!PCD||!so)return '';
   const c=PCD.bySo[so];
@@ -2893,7 +2900,7 @@ function pcSheet(rows){
 function renderPC(){
   const W=$('#pcWrap');
   const title=(stamp,act)=>`<div class="pcTitle"><h2>ต้นทุนจัดซื้อ — ผูกใบขอจ่ายเข้า SO</h2><span class="pcStamp">${stamp}</span><span class="pcAct">${act||''}</span></div>`;
-  if(!pcOn()){W.innerHTML=title('','')+`<div class="pcEmpty"><h3>เครื่องนี้ยังไม่ได้ต่อกับบอทจัดซื้อ</h3><p>ต้นทุนเห็นเฉพาะเครื่องของทีมจัดซื้อกับเพชร · เปิดลิงก์ที่ปักหมุดในกลุ่ม LINE จัดซื้อ (หรือพิมพ์ ค้างผูก ในกลุ่มแล้วกดลิงก์) หนึ่งครั้ง เครื่องนี้จะจำไว้และพามาที่แท็บนี้</p>${PCERR?`<p style="margin-top:8px;color:var(--crit-ink)">${esc(PCERR)}</p>`:''}</div>`;return}
+  if(!pcOn()){W.innerHTML=title('','')+`<div class="pcEmpty"><h3>ยังต่อบอทจัดซื้อไม่ได้</h3><p>ไม่พบลิงก์ทีมบอทจัดซื้อ · พิมพ์ ลิงก์จัดซื้อ ในกลุ่ม LINE จัดซื้อ แล้ววางลิงก์ใน ⚙ ครั้งเดียว ทุกเครื่องจะเห็นตาม</p>${PCERR?`<p style="margin-top:8px;color:var(--crit-ink)">${esc(PCERR)}</p>`:''}</div>`;return}
   if(!PCD){W.innerHTML=title(PCERR?'':'กำลังโหลด…','')+(PCERR?`<div class="pcErr"><b>โหลดไม่ได้</b> ${esc(PCERR)} <button class="btn2" id="pcRe">ลองใหม่</button></div>`
       :'<div class="pcCard"><span class="pcSk" style="width:40%"></span><span class="pcSk" style="width:70%"></span><span class="pcSk" style="width:55%"></span></div>');
     const re=$('#pcRe');if(re)re.onclick=()=>pcLoad();if(!PCERR)pcLoad();return}
@@ -2922,7 +2929,7 @@ function renderPC(){
   wirePC()}
 async function pcPost(path,body){
   const c=pcCfg();
-  if(!c)return {ok:false,error:'เครื่องนี้ยังไม่ได้ต่อบอทจัดซื้อ'};
+  if(!c)return {ok:false,error:'ยังต่อบอทจัดซื้อไม่ได้'};
   if(c.team&&!cfg.who){askWho();return {ok:false,error:'เลือกชื่อก่อน แล้วกดอีกครั้ง'}}   // ลิงก์ส่วนตัว: ชื่อมาจากลิงก์เอง
   try{const r=await fetch(c.base+path+'?t='+encodeURIComponent(c.t),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,by:cfg.who||c.name})});
     return await r.json()}catch(e){return {ok:false,error:'เน็ตหลุด ลองใหม่'}}}
