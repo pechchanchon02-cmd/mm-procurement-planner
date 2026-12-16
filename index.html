@@ -701,6 +701,10 @@ img.pcBig{width:120px;height:150px;object-fit:cover;object-position:top;border-r
 .pcSplit{width:auto;border-collapse:collapse;font-size:13.5px}.pcSplit th{font-size:12px;font-weight:400;color:var(--ink-3);text-align:left;padding:0 6px 4px 0}.pcSplit th.n{text-align:right}
 .pcSplit td{padding:3px 6px 3px 0}.pcSplit input{width:140px;min-height:34px;padding:5px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink)}
 .pcSplit input[name=amt]{text-align:right;font-variant-numeric:tabular-nums}
+.pcJa{border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;margin:2px 0}.pcJa>summary{cursor:pointer;font-size:13.5px;font-weight:600;list-style:none}.pcJa>summary::-webkit-details-marker{display:none}
+.pcJa>summary::before{content:'▸ ';color:var(--ink-3)}.pcJa[open]>summary::before{content:'▾ '}.pcJa .pcSplit input[name=job]{width:120px;text-transform:uppercase}.pcJa .pcSplit input[name=jamt]{text-align:right;font-variant-numeric:tabular-nums;width:120px}
+.pcJa .pcSplit td.so{font-size:12.5px;color:var(--ink-2);white-space:nowrap}.pcJa .pcJaTot{display:flex;gap:6px;align-items:center;font-size:13px;margin:4px 0}.pcJa .pcJaTot input{width:130px;min-height:34px;padding:5px 8px;border:1px solid var(--line-2);border-radius:6px;text-align:right}
+.pcJa .pcBtns{margin-top:6px}.pcJaRm{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:15px;padding:4px 6px}
 .pcSum{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2)}.pcSum.good{color:var(--good-ink);font-weight:600}.pcSum.bad{color:var(--crit-ink);font-weight:600}
 .pcChipSo{border:1px solid var(--line-2);color:var(--ink);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;min-height:30px}
 .pcChipSo:hover{border-color:var(--ink-3)}
@@ -2840,7 +2844,7 @@ async function pcLoad(quiet){
       await pcShared(true);if(pcCfg())return pcLoad(quiet);
       PCERR='ลิงก์บอทจัดซื้อใช้ไม่ได้แล้ว (มีการเปลี่ยนลิงก์ทีม) — วางลิงก์ทีมใหม่ใน ⚙ ครั้งเดียว ทุกเครื่องจะใช้ตาม';pcBadge();if(view==='pc'||view==='wk')render();return}
     if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบ '+r.status);
-    const d=await r.json();d.byId={};d.reqs.forEach(x=>d.byId[x.id]=x);d.bySo=d.bySo||{};d.manBySo=d.manBySo||{};d.done=d.done||[];d.sheetOnly=d.sheetOnly||[];PCD=d;PCERR=''}
+    const d=await r.json();d.byId={};d.reqs.forEach(x=>d.byId[x.id]=x);d.bySo=d.bySo||{};d.manBySo=d.manBySo||{};d.done=d.done||[];d.sheetOnly=d.sheetOnly||[];d.needJobs=d.needJobs||[];PCD=d;PCERR=''}
   catch(e){PCERR=String(e.message||e);if(/fetch/i.test(PCERR))PCERR='เน็ตหลุดหรือบอทไม่ตอบ'}
   PCBUSY=false;pcBadge();
   if(view==='running'||view==='wk'||(view==='pc'&&!quiet))render()}
@@ -2856,7 +2860,7 @@ function pcSoCost(so){
 // โครงสร้างต้นทุนของ SO (กดแถว SO ในออเดอร์สัปดาห์นี้) · เพชร 16 ธ.ค. 69
 // ผูกจากใบขอจ่าย/บิล = อ่านอย่างเดียว (แก้ที่แท็บต้นทุนจัดซื้อ) · ทีมกรอกเองได้: หมวด จำนวน × ราคาต่อหน่วย ร้าน หมายเหตุ · ก่อน VAT · ไม่มีราคาขาย/GP
 let SOC={so:'',qty:0,cust:'',d:null,err:'',edit:null};
-const SOC_BASIS={bill:'บิล ก่อน VAT',bill_total:'บิล (ไม่มียอดก่อน VAT)',sheet:'ยอดชีตรอจ่าย'};
+const SOC_BASIS={bill:'บิล ก่อน VAT',bill_total:'บิล (ไม่มียอดก่อน VAT)',sheet:'ยอดชีตรอจ่าย',staff:'ยอดบิลที่ทีมพิมพ์'};
 async function soCostOpen(so,qty,cust){if(!pcOn()||!so)return;
   SOC={so,qty:+qty||0,cust:cust||'',d:null,err:'',edit:null};soCostRender();$('#soPg').classList.add('on');await soCostLoad()}
 async function soCostLoad(){const c=pcCfg();if(!c){SOC.err='ยังต่อบอทจัดซื้อไม่ได้';return soCostRender()}
@@ -2879,7 +2883,7 @@ function soCostRender(){
     <div><span class="k">จากใบขอจ่าย/ชีต</span>${pcM(t.tied)}</div><div><span class="k">ทีมกรอกเอง</span>${pcM(t.manual)}</div>
     ${t.pending?`<div><span class="k">ยังไม่นับ</span><span class="pcPill warn">รอแบ่ง/ยอด ${t.pending} ใบ</span></div>`:''}</div>`;
   const tiedRows=[...d.tied.map(x=>`<tr class="socGo" data-pcgo="${x.id}" title="กดเพื่อดูใบ #${x.id} ในแท็บต้นทุนจัดซื้อ"><td>${pcT(x.at)}</td><td><b>${esc(x.supplier||'—')}</b>${x.item?'<br><small>'+esc(x.item)+'</small>':''}</td>
-      <td>${esc(x.jobs||'')}${x.po?'<br><small>'+esc(x.po)+'</small>':''}</td><td>${esc(SOC_BASIS[x.basis]||x.basis)}${x.shared?' <span class="pcPill info">ส่วนของ SO นี้</span>':''}<br><small>ใบ #${x.id}${x.bills?' · บิล '+x.bills:''}</small></td><td class="n">${pcM(x.amount)}</td></tr>`),
+      <td>${esc(x.jobs||'')}${x.po?'<br><small>'+esc(x.po)+'</small>':''}</td><td>${esc(SOC_BASIS[x.basis]||x.basis)}${x.shared?' <span class="pcPill info">ส่วนของ SO นี้</span>':''}${x.jrows?'<br><small>แบ่งตามเลขงาน: '+x.jrows.map(j=>esc(j.job)+' '+pcM(j.amount)).join(' · ')+(x.jby?' · '+esc(x.jby):'')+'</small>':''}<br><small>ใบ #${x.id}${x.bills?' · บิล '+x.bills:''}</small></td><td class="n">${pcM(x.amount)}</td></tr>`),
     ...d.sheet.map(s=>`<tr><td>${esc(s.date||'')}</td><td><b>${esc(s.supplier||'—')}</b>${s.item?'<br><small>'+esc(s.item)+'</small>':''}</td><td>${esc(s.jobs||'')}${s.po?'<br><small>'+esc(s.po)+'</small>':''}</td>
       <td>ชีตรอจ่าย (ไม่เจอในแชท)${s.shared?' <span class="pcPill warn">หลาย SO ยังไม่นับ</span>':''}</td><td class="n">${s.amount==null?'—':pcM(s.amount)}</td></tr>`),
     ...d.wait.map(x=>`<tr class="socGo" data-pcgo="${x.id}"><td>${pcT(x.at)}</td><td><b>${esc(x.supplier||'—')}</b>${x.item?'<br><small>'+esc(x.item)+'</small>':''}</td><td>${esc(x.jobs||'')}</td>
@@ -2923,10 +2927,10 @@ function soCostRender(){
     const r=await pcPost('/p/so-line',b);$('#sfSave').disabled=false;
     if(!r.ok)return msg('err',r.error||'บันทึกไม่ได้');
     SOC.edit=null;await soCostLoad();msg('ok','บันทึกแล้ว '+pcM(r.amount));pcLoad(true)}}
-function pcCount(){if(!PCD)return 0;return new Set([...PCD.open,...PCD.mismatch,...PCD.needSplit]).size+PCD.loose.length}
+function pcCount(){if(!PCD)return 0;return new Set([...PCD.open,...PCD.mismatch,...PCD.needSplit,...PCD.needJobs]).size+PCD.loose.length}
 function pcBadge(){const b=$('#nPc');if(!b)return;const n=pcCount();b.textContent=n;b.className='badge'+(n?'':' zero')}
 function pcGo(id){view='pc';$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v==='pc'));
-  if(PCD)pcTab=[...PCD.mismatch,...PCD.needSplit,...PCD.open].includes(id)?'open':PCD.done.includes(id)?'done':pcTab;
+  if(PCD)pcTab=[...PCD.mismatch,...PCD.needJobs,...PCD.needSplit,...PCD.open].includes(id)?'open':PCD.done.includes(id)?'done':pcTab;
   render();
   const el=document.getElementById('pcr'+id);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
 // การ์ดงาน: บิลของเลขงานนี้ (รูป · ร้าน · ยอด · SO) · สถานะเดียวต่อบิล: ยอดไม่ตรง (แดง) > ยังไม่ผูก SO (เหลือง)
@@ -2941,9 +2945,11 @@ function pcBills(ids){
     const amt=red?`บิล ${pcM(s.mis_ex??s.mis_total)}`
       :b?pcM(r.amt_pick==='sheet'?r.sheet_amount:(b.ex_vat??b.total))+(b.ex_vat!=null&&r.amt_pick!=='sheet'?' <span class="pcMu">ก่อน VAT</span>':'')
       :r.sheet_amount!=null?'ชีต '+pcM(r.sheet_amount):'<span class="pcMu">ยังไม่อ่านยอด</span>';
-    const st=red?`<span class="pcPill crit">≠ ชีต ${pcM(s.mis_sheet)}</span>`:r.status==='open'?'<span class="pcPill warn">ยังไม่ผูก SO</span>':`<span class="pcSo">${esc(pcSt(r))}</span>`;
+    const ja=r.ja||{},mine=JA_STAFF.includes(ja.state)?(ja.rows||[]).filter(x=>ids.includes(x.job)):[];
+    const part=mine.length?`<div class="pcMu">ส่วนงานนี้ ${pcM(mine.reduce((a,x)=>a+(+x.amount||0),0))}</div>`:'';
+    const st=red?`<span class="pcPill crit">≠ ชีต ${pcM(s.mis_sheet)}</span>`:JA_STAFF.includes(ja.state)&&ja.state!=='done'?pcJaPill(r):r.status==='open'?'<span class="pcPill warn">ยังไม่ผูก SO</span>':`<span class="pcSo">${esc(pcSt(r))}</span>`;
     return `<div class="pcChip" role="button" tabindex="0" data-pcreq="${r.id}" title="ใบขอจ่าย #${r.id} — กดเพื่อดูในแท็บต้นทุนจัดซื้อ · กดรูปเพื่อดูเต็ม">${f?`<img class="pcT" src="${esc(pcF(f.id))}" loading="lazy" alt="รูปบิล ${esc((b&&b.supplier)||r.supplier||'')}">`:'<span class="pcNo">ไม่มีรูป</span>'}
-      <div class="pcTx"><div><b>${esc((b&&b.supplier)||r.supplier||'—')}</b></div><div class="pcAmtTx">${amt}</div><div>${st}</div></div></div>`}).join('')}${out.length>4?`<span class="pcMore">อีก ${out.length-4}</span>`:''}</div>`}
+      <div class="pcTx"><div><b>${esc((b&&b.supplier)||r.supplier||'—')}</b></div><div class="pcAmtTx">${amt}</div>${part}<div>${st}</div></div></div>`}).join('')}${out.length>4?`<span class="pcMore">อีก ${out.length-4}</span>`:''}</div>`}
 // แท็บต้นทุนจัดซื้อ (ค้างผูก / รูปไม่มีใบ / ผูกแล้วล่าสุด / อยู่ในชีตแต่ไม่เจอในแชท)
 function pcHead(r,pill){return `<div class="pcCard" id="pcr${r.id}" data-id="${r.id}"><div class="pcHd">${pill} <b>${esc(r.jobs||'ไม่มีเลขงาน')} · ${esc(r.supplier||'—')}</b><span class="pcMu">${r.item?esc(r.item)+' · ':''}${esc(r.name)} · ${pcT(r.at)}${r.po?' · '+esc(r.po):''} · ใบ #${r.id}</span></div>`}
 function pcThumbs(r){const fs=r.files||[];if(!fs.length)return '<div class="pcPh">ยังไม่มีรูปบิล</div>';
@@ -2960,15 +2966,45 @@ function pcLoose(f){
     <div class="pcSide">${near?`<div class="pcNearL"><div class="pcMu">${f.near_other?'คนส่งไม่มีใบ · ใบของคนอื่นที่ใกล้เวลาที่สุด':'ใบของคนส่งที่ใกล้เวลาที่สุด'}</div>${near}</div>`:''}
     <div class="pcSoRow"><input class="pcSoIn" placeholder="หรือใส่ SO เช่น SO26090032" autocomplete="off" aria-label="เลข SO"><button class="btnG pcAtt" data-st="so">ผูก SO</button><button class="btn2 pcAtt" data-st="stock">สต๊อก</button><button class="btn2 pcAtt" data-st="sample">ตัวอย่าง</button><button class="btn2 pcAtt" data-st="ignore">ไม่ใช่บิล</button></div>
     <div class="pcMsg"></div></div></div></div>`}
+// แบ่งบิลตามเลขงาน (เพชร 16 ธ.ค. 69): ใส่เลขงาน + ยอด ได้หลายแถว รวมต้องเท่ายอดบิลก่อน VAT พอดี ไม่งั้น "ยังแบ่งไม่ครบ" (ยังไม่นับเป็นต้นทุน)
+// หลังบ้านแปลงเลขงาน → SO ด้วย job map (DNP = สต๊อก) · job map ยังไม่รู้ ใช้ SO ที่บอร์ดรู้จากงานนั้น
+const JA_ST={done:['good','แบ่งตามเลขงานครบ'],part:['warn','ยังแบ่งไม่ครบ'],over:['crit','เกินยอดบิล'],unmapped:['warn','ยังไม่รู้ SO บางงาน'],auto:['info','เลขงานเดียว บอทแบ่งเอง'],todo:['warn','ยังไม่แบ่งตามเลขงาน']};
+const JA_STAFF=['done','part','over','unmapped'];
+function pcJobN(s){const raw=String(s||'').trim();if(/^(สต๊อก|สต็อก|stock)$/i.test(raw))return 'สต๊อก';if(/^(ตัวอย่าง|sample)$/i.test(raw))return 'ตัวอย่าง';
+  const t=raw.toUpperCase().replace(/\s+/g,'');if(/^SO-?\d{6,12}$/.test(t))return t;const m=t.match(/^([A-Z]{2,4})-?0*(\d{1,6})$/);return m?m[1]+'-'+m[2]:''}
+function pcJobHint(job){if(!job||/^SO|^สต|^ตัว/.test(job))return '';if(job.startsWith('DNP-'))return 'สต๊อก';try{return groupKey(job)||''}catch(e){return ''}}
+function pcJaSoTx(x){if(x.so)return esc(x.so)+(x.src==='board'?' <small class="pcMu">(จากบอร์ด)</small>':x.src==='dnp'?' <small class="pcMu">(DNP)</small>':'');
+  return '<span class="pcPill warn" title="'+esc(x.note||'')+'">ยังไม่รู้ SO</span>'}
+function pcJaRow(x){return `<tr><td><input name="job" value="${esc(x.job||'')}" placeholder="GSC-4892" aria-label="เลขงาน" autocomplete="off"></td><td><input name="jamt" inputmode="decimal" value="${x.amount??''}" placeholder="0.00" aria-label="ยอดของเลขงาน"></td><td class="so">${x.job?pcJaSoTx(x):''}</td><td><button type="button" class="pcJaRm" title="ลบแถว" aria-label="ลบแถว">✕</button></td></tr>`}
+function pcJaPill(r){const j=r.ja;if(!j||!JA_ST[j.state])return '';const [c,t]=JA_ST[j.state];
+  return `<span class="pcPill ${c}">${t}${j.state==='part'&&j.left!=null?' เหลือ '+pcM(j.left):j.state==='over'&&j.left!=null?' '+pcM(-j.left):''}</span>`}
+function pcJobs(r,open){const ja=r.ja||{state:'none',rows:[]};if(r.status==='ignore')return '';
+  const staff=JA_STAFF.includes(ja.state);
+  let rows=ja.rows&&ja.rows.length?ja.rows:[];
+  if(!rows.length)rows=[{job:'',amount:''}];
+  if(ja.state==='auto')rows=rows.map(x=>({...x}));
+  const base=ja.base;
+  const who=ja.by?` · ${esc(ja.state==='auto'?'บอท':ja.by)}${ja.at?' '+pcT(ja.at):''}`:'';
+  return `<details class="pcJa" data-base="${base??''}"${open||staff||(ja.state==='todo'&&rows.length>1)?' open':''}><summary>แบ่งบิลตามเลขงาน ${pcJaPill(r)}<span class="pcMu" style="font-weight:400">${who}</span></summary>
+    <div class="pcMu" style="margin:4px 0">ใส่เลขงาน (GSC- / MD- / SAN- / DNP-) กับยอดก่อน VAT · หลายเลขงานได้ · รวมต้องเท่ายอดบิลพอดีถึงจะนับเป็นต้นทุน · DNP = สต๊อก</div>
+    ${base==null?'<div class="pcJaTot">ยอดบิลก่อน VAT <input name="jatot" inputmode="decimal" placeholder="0.00" aria-label="ยอดบิลก่อน VAT"> <span class="pcMu">(ใบนี้ยังไม่มียอดจากบิล/ชีต)</span></div>'
+      :`<div class="pcMu">ยอดบิล <b style="color:var(--ink)">${pcM(base)}</b>${ja.basis==='sheet'?' (ยอดชีตรอจ่าย)':ja.basis==='staff'?' (ทีมพิมพ์)':ja.basis==='bill_total'?' (รวม VAT)':' ก่อน VAT'}</div>`}
+    <table class="pcSplit"><thead><tr><th>เลขงาน</th><th class="n">ยอด (บาท)</th><th>SO</th><th></th></tr></thead><tbody>${rows.map(pcJaRow).join('')}</tbody></table>
+    <div class="pcSum pcJaSum"></div>
+    <div class="pcBtns"><button type="button" class="btn2 pcJaAdd">+ เพิ่มแถว</button><button type="button" class="btnG pcJaSave" disabled>บันทึกตามเลขงาน</button>${staff?'<button type="button" class="btn2 pcJaClr">ล้างการแบ่ง</button>':''}</div>
+    <div class="pcMsg pcJaMsg"></div></details>`}
+function pcJaCard(r){return pcHead(r,pcJaPill(r))+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide">${pcJobs(r,true)}<div class="pcMsg"></div></div></div></div>`}
 function pcSplit(r){const s=r.split||{},tot=s.total??r.sheet_amount;
   const rows=s.rows&&s.rows.length?s.rows:(r.targets||[]).map(so=>({so,amount:''}));
   return pcHead(r,'<span class="pcPill info">แบ่งหลาย SO</span>')+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide" data-total="${tot??''}">
+    ${pcJobs(r,true)}<div class="pcMu" style="margin-top:6px"><b>หรือแบ่งตาม SO</b> (ทางเดิม)</div>
     <div class="pcMu">ยอดฐาน <b style="color:var(--ink)">${pcM(tot)}</b>${s.flags?' · '+esc(s.flags):''}</div>
-    <table class="pcSplit"><thead><tr><th>SO</th><th class="n">ยอด (บาท)</th></tr></thead><tbody>${rows.map(x=>`<tr><td><input name="so" value="${esc(x.so)}" aria-label="SO"></td><td><input name="amt" inputmode="decimal" value="${x.amount??''}" aria-label="ยอดของ ${esc(x.so)}"></td></tr>`).join('')}</tbody></table>
+    <table class="pcSplit pcSoSplit"><thead><tr><th>SO</th><th class="n">ยอด (บาท)</th></tr></thead><tbody>${rows.map(x=>`<tr><td><input name="so" value="${esc(x.so)}" aria-label="SO"></td><td><input name="amt" inputmode="decimal" value="${x.amount??''}" aria-label="ยอดของ ${esc(x.so)}"></td></tr>`).join('')}</tbody></table>
     <div class="pcSum"></div><div class="pcBtns"><button class="btnG pcSave" disabled>บันทึกการแบ่ง</button></div><div class="pcMsg"></div></div></div></div>`}
 function pcOpen(r){
   return pcHead(r,'<span class="pcPill warn">ยังไม่ผูก SO</span>')+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide">
     ${(r.suggest||[]).length?`<div class="pcBtns">${r.suggest.map(so=>`<button class="pcChipSo" data-so="${esc(so)}">${esc(so)}</button>`).join('')}</div>`:''}
+    ${pcJobs(r,false)}<div class="pcMu"><b>หรือผูกทั้งใบ</b></div>
     <div class="pcSoRow"><input class="pcSoIn" placeholder="SO เช่น SO26090032 (หลาย SO เว้นวรรค)" autocomplete="off" aria-label="เลข SO"><button class="btnG pcPick" data-st="so">บันทึก SO</button><button class="btn2 pcPick" data-st="stock">สต๊อก</button><button class="btn2 pcPick" data-st="sample">ตัวอย่าง</button><button class="btn2 pcPick" data-st="ignore">ไม่ใช่ใบขอจ่าย</button></div>
     <div class="pcMsg"></div></div></div></div>`}
 // ผูกแล้วล่าสุด: ดู/แก้ที่ผูกไว้ (บันทึกชื่อคนแก้เหมือนเดิม)
@@ -2976,10 +3012,12 @@ function pcDone(r){
   const pill=r.status==='so'?'good':r.status==='ignore'?'':'info';
   const bs=(r.bills||[]).filter(b=>b.ex_vat!=null||b.total!=null);
   const billAmt=bs.length?pcM(bs.reduce((a,b)=>a+(+(b.ex_vat??b.total)),0))+(bs.every(b=>b.ex_vat!=null)?' <span class="pcMu">ก่อน VAT</span>':''):'<span class="pcMu">ยังไม่อ่าน</span>';
-  return pcHead(r,`<span class="pcPill ${pill}">${esc(pcSt(r)||r.status)}</span>`)+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide">
+  const jp=JA_STAFF.includes((r.ja||{}).state)?pcJaPill(r):`<span class="pcPill ${pill}">${esc(pcSt(r)||r.status)}</span>`;
+  return pcHead(r,jp)+`<div class="pcRow">${pcThumbs(r)}<div class="pcSide">
     <div class="pcGrid"><div><span class="k">ยอดบิล</span>${billAmt}</div><div><span class="k">ยอดตามชีต</span>${r.sheet_amount!=null?pcM(r.sheet_amount):'<span class="pcMu">ยังไม่เจอในชีต</span>'}</div>
       <div><span class="k">ผูกโดย</span>${esc(r.by||'')}${r.pick_at?' · '+pcT(r.pick_at):''}</div>${r.mis?`<div><span class="k">ยอดบิล ≠ ชีต</span>${r.amt_pick?'เลือกยอด'+(r.amt_pick==='bill'?'บิล':'ชีต')+' · '+esc(r.amt_by):'<b style="color:var(--crit-ink)">ยังไม่เลือก</b>'}</div>`:''}</div>
     ${r.text?`<details class="pcTxt"><summary>ข้อความในแชท</summary><pre>${esc(r.text)}</pre></details>`:''}
+    ${pcJobs(r,false)}${JA_STAFF.includes((r.ja||{}).state)?'':'<div class="pcMu"><b>หรือผูกทั้งใบ</b></div>'}
     <div class="pcSoRow"><input class="pcSoIn" placeholder="แก้ SO เช่น SO26090032 (หลาย SO เว้นวรรค)" autocomplete="off" aria-label="เลข SO" value="${esc(r.pick_status==='so'?r.so:'')}"><button class="btnG pcPick" data-st="so">บันทึก SO</button><button class="btn2 pcPick" data-st="stock">สต๊อก</button><button class="btn2 pcPick" data-st="sample">ตัวอย่าง</button><button class="btn2 pcPick" data-st="ignore">ไม่ใช่ใบขอจ่าย</button>${r.pick_status?'<button class="btn2 pcPick" data-st="auto" title="ให้บอทผูกเองตามเลขงาน">ล้างที่เลือก</button>':''}</div>
     <div class="pcMsg"></div></div></div></div>`}
 function pcSheet(rows){
@@ -2993,12 +3031,12 @@ function renderPC(){
       :'<div class="pcCard"><span class="pcSk" style="width:40%"></span><span class="pcSk" style="width:70%"></span><span class="pcSk" style="width:55%"></span></div>');
     const re=$('#pcRe');if(re)re.onclick=()=>pcLoad();if(!PCERR)pcLoad();return}
   const R=id=>PCD.byId[id],L=a=>a.map(R).filter(Boolean);
-  const ms=new Set(PCD.mismatch),sp=new Set(PCD.needSplit);
+  const ms=new Set(PCD.mismatch),sp=new Set(PCD.needSplit),nj=PCD.needJobs.filter(x=>!ms.has(x));
   const spl=PCD.needSplit.filter(x=>!ms.has(x)),op=PCD.open.filter(x=>!ms.has(x)&&!sp.has(x));
   const c=pcCfg();
   const act=`<span class="pcWho">คนบันทึก <b>${esc(c.team?(cfg.who||'ยังไม่เลือก'):c.name)}</b></span><button class="btn2" id="pcRe">โหลดใหม่</button>`;
   const head=title('อัปเดต '+pcHM(PCD.at)+' · มีต้นทุน เฉพาะทีมจัดซื้อกับเพชร',act)+(PCERR?`<div class="pcErr"><b>โหลดรอบล่าสุดไม่ได้</b> ${esc(PCERR)} · ที่เห็นคือข้อมูลเมื่อ ${pcHM(PCD.at)}</div>`:'');
-  const nOpen=new Set([...PCD.mismatch,...PCD.needSplit,...PCD.open]).size;
+  const nOpen=new Set([...PCD.mismatch,...PCD.needJobs,...PCD.needSplit,...PCD.open]).size;
   const tabs=[['open','ค้างผูก',nOpen],['loose','รูปไม่มีใบ',PCD.loose.length],['done','ผูกแล้วล่าสุด',PCD.done.length],['sheet','อยู่ในชีตแต่ไม่เจอในแชท',PCD.sheetOnly.length]];
   const nav=`<div class="pcTabs" role="tablist">${tabs.map(([k,l,n])=>`<button type="button" role="tab" data-pct="${k}" class="${pcTab===k?'on':''}" aria-selected="${pcTab===k}">${l}<span class="pcN">${n}</span></button>`).join('')}</div>`;
   const sec=(t,sub,n,body)=>`<section class="pcSec"><h3 class="pcH">${t} <span class="pcN">${n}</span></h3><p class="pcSub">${sub}</p>${n?body:'<div class="pcNone">ไม่มีรายการ</div>'}</section>`;
@@ -3008,7 +3046,8 @@ function renderPC(){
   else if(pcTab==='sheet')body=sec('อยู่ในชีตรอจ่ายแต่ไม่เจอในแชท','แถว PO/PR ในชีตรอจ่ายที่ไม่มีใบขอจ่ายในกลุ่ม LINE (อ่านอย่างเดียว · ชีตอัปเดตวันละครั้ง'+(PCD.sheetAt?' ล่าสุด '+pcT(PCD.sheetAt):'')+')',PCD.sheetOnly.length,pcSheet(PCD.sheetOnly));
   else body=(!PCD.reqs.length&&!PCD.loose.length?`<div class="pcEmpty" style="margin-top:14px"><h3>ยังไม่มีบิล</h3><p>เมื่อทีมส่งใบขอจ่ายกับรูปบิลในกลุ่ม LINE จัดซื้อ บิลจะขึ้นที่นี่และบนการ์ดงานในหน้า Running</p></div>`:'')
     +sec('ยอดบิลไม่ตรงชีต','ดูรูปบิลแล้วเลือกยอดที่ถูก ใบนี้ถึงจะนับเป็นต้นทุน',PCD.mismatch.length,L(PCD.mismatch).map(pcMis).join(''))
-    +sec('ต้องแบ่งต้นทุนหลาย SO','ใส่ยอดของแต่ละ SO ให้รวมเท่ายอดฐานพอดี',spl.length,L(spl).map(pcSplit).join(''))
+    +sec('แบ่งตามเลขงานยังไม่ครบ','รวมยอดทุกเลขงานต้องเท่ายอดบิลก่อน VAT พอดี และทุกเลขงานต้องรู้ SO ใบนี้ถึงจะนับเป็นต้นทุน',nj.length,L(nj).map(pcJaCard).join(''))
+    +sec('ต้องแบ่งต้นทุนหลาย SO','แบ่งตามเลขงาน (แนะนำ) หรือใส่ยอดของแต่ละ SO ให้รวมเท่ายอดฐานพอดี',spl.length,L(spl).map(pcSplit).join(''))
     +sec('ยังไม่ผูก SO','เลือก SO ที่แนะนำ หรือพิมพ์ SO เอง',op.length,L(op).map(pcOpen).join(''))
     +(PCD.loose.length?`<p class="pcSub" style="margin-top:14px">มีรูปบิลที่ยังไม่มีใบอีก ${PCD.loose.length} รูป — ดูในแท็บ <a href="#" data-pcto="loose">รูปไม่มีใบ</a></p>`:'');
   W.innerHTML=head+nav+body;
@@ -3024,7 +3063,7 @@ async function pcPost(path,body){
 const pcS2=n=>Math.round(+n*100);
 function wirePC(){
   const re=$('#pcRe');if(re)re.onclick=()=>pcLoad();
-  const say=(card,cls,t)=>{const m=card.querySelector('.pcMsg');m.className='pcMsg '+cls;m.textContent=t};
+  const say=(card,cls,t)=>{const m=card.querySelector('.pcMsg:not(.pcJaMsg)');m.className='pcMsg '+cls;m.textContent=t};
   const done=(card,t)=>{say(card,'ok',t);card.classList.add('ok');pcLoad(true)};
   $$('#pcWrap .pcAmt').forEach(b=>b.onclick=async()=>{const card=b.closest('.pcCard');say(card,'','กำลังบันทึก…');
     const r=await pcPost('/p/amount',{id:+card.dataset.id,pick:b.dataset.pick});
@@ -3039,19 +3078,46 @@ function wirePC(){
     card.querySelectorAll('.pcAtt').forEach(b=>b.onclick=()=>go(b.dataset.st==='so'?{status:'so',so:card.querySelector('.pcSoIn').value.trim()}:{status:b.dataset.st}))});
   $$('#pcWrap .pcSide[data-total]').forEach(box=>{const card=box.closest('.pcCard'),sv=box.querySelector('.pcSave');
     const sum=()=>{const tot=box.dataset.total;let s=0,ok=true;
-      box.querySelectorAll('tbody tr').forEach(tr=>{const v=tr.querySelector('[name=amt]').value.trim();if(v===''||!isFinite(+v))ok=false;else s+=pcS2(v)});
-      const el=box.querySelector('.pcSum'),d=tot===''?0:s-pcS2(tot),good=ok&&(tot===''||d===0);
+      box.querySelectorAll('.pcSoSplit tbody tr').forEach(tr=>{const v=tr.querySelector('[name=amt]').value.trim();if(v===''||!isFinite(+v))ok=false;else s+=pcS2(v)});
+      const el=box.querySelector('.pcSum:not(.pcJaSum)'),d=tot===''?0:s-pcS2(tot),good=ok&&(tot===''||d===0);
       el.className='pcSum '+(good?'good':'bad');
       el.textContent='รวม '+pcM(s/100)+(tot===''?'':' จากยอดฐาน '+pcM(tot)+(d===0?' · พอดี':' · ต่าง '+(d>0?'+':'−')+pcM(Math.abs(d)/100)));
       sv.disabled=!good};
     box.addEventListener('input',sum);sum();
     sv.onclick=async()=>{say(card,'','กำลังบันทึก…');
-      const rows=[...box.querySelectorAll('tbody tr')].map(tr=>({so:tr.querySelector('[name=so]').value.trim(),amount:tr.querySelector('[name=amt]').value.trim()}));
+      const rows=[...box.querySelectorAll('.pcSoSplit tbody tr')].map(tr=>({so:tr.querySelector('[name=so]').value.trim(),amount:tr.querySelector('[name=amt]').value.trim()}));
       const r=await pcPost('/p/split',{id:+card.dataset.id,rows});
       if(!r.ok)return say(card,'err',r.error||'บันทึกไม่ได้');done(card,'บันทึกการแบ่งแล้ว · โดย '+r.split.by)}});
   $$('#pcWrap .pcPick').forEach(b=>b.onclick=async()=>{const card=b.closest('.pcCard');say(card,'','กำลังบันทึก…');
     const r=await pcPost('/p/pick',{id:+card.dataset.id,status:b.dataset.st,so:card.querySelector('.pcSoIn').value.trim()});
     if(!r.ok)return say(card,'err',r.error||'บันทึกไม่ได้');done(card,'บันทึกแล้ว: '+pcSt(r.item)+' · โดย '+r.item.by)});
+  $$('#pcWrap .pcJa').forEach(box=>{const card=box.closest('.pcCard'),sv=box.querySelector('.pcJaSave'),tb=box.querySelector('tbody');
+    const msg=(cls,t)=>{const m=box.querySelector('.pcJaMsg');m.className='pcMsg pcJaMsg '+cls;m.textContent=t};
+    const baseOf=()=>{const b=box.dataset.base;if(b!=='')return b;const i=box.querySelector('[name=jatot]');const v=i?i.value.replace(/,/g,'').trim():'';return v!==''&&isFinite(+v)&&+v>0?v:''};
+    const sum=()=>{const base=baseOf();let s=0,ok=true,n=0;const seen=new Set();
+      tb.querySelectorAll('tr').forEach(tr=>{const ji=tr.querySelector('[name=job]'),j=pcJobN(ji.value),v=tr.querySelector('[name=jamt]').value.replace(/,/g,'').trim();
+        if(ji.value.trim()===''&&v==='')return;n++;
+        if(!j||seen.has(j)||v===''||!isFinite(+v)||+v<=0)ok=false;else s+=pcS2(v);if(j)seen.add(j);
+        const td=tr.querySelector('td.so');if(td&&ji.dataset.last!==ji.value){ji.dataset.last=ji.value;const h=j?pcJobHint(j):'';
+          td.innerHTML=!ji.value.trim()?'':!j?'<span class="pcPill crit">ไม่ใช่เลขงาน</span>':/^SO|^สต|^ตัว/.test(j)?esc(j):h?esc(h)+' <small class="pcMu">(ประมาณ · หลังบ้านเช็ก job map)</small>':'<span class="pcMu">หลังบ้านหา SO จาก job map</span>'}});
+      const el=box.querySelector('.pcJaSum'),d=base===''?null:s-pcS2(base);
+      el.className='pcSum pcJaSum '+(ok&&d===0?'good':'bad');
+      el.textContent=!n?'':base===''?'ใส่ยอดบิลก่อน VAT ก่อน':'รวม '+pcM(s/100)+' จากยอดบิล '+pcM(base)+(d===0?' · พอดี ✓':d<0?' · ยังแบ่งไม่ครบ เหลือ '+pcM(-d/100):' · เกิน '+pcM(d/100));
+      sv.disabled=!(ok&&n&&base!==''&&d<=0)};
+    box.addEventListener('input',sum);
+    tb.addEventListener('click',e=>{const b=e.target.closest('.pcJaRm');if(!b)return;if(tb.rows.length>1)b.closest('tr').remove();else b.closest('tr').querySelectorAll('input').forEach(i=>i.value='');sum()});
+    box.querySelector('.pcJaAdd').onclick=()=>{tb.insertAdjacentHTML('beforeend',pcJaRow({job:'',amount:''}));tb.lastElementChild.querySelector('input').focus();sum()};
+    tb.querySelectorAll('[name=job]').forEach(i=>i.dataset.last=i.value);sum();
+    sv.onclick=async()=>{const rows=[...tb.querySelectorAll('tr')].map(tr=>{const job=tr.querySelector('[name=job]').value.trim(),j=pcJobN(job);
+        return {job,amount:tr.querySelector('[name=jamt]').value.replace(/,/g,'').trim(),so:pcJobHint(j)==='สต๊อก'?'':pcJobHint(j)}}).filter(x=>x.job||x.amount);
+      msg('','กำลังบันทึก…');sv.disabled=true;
+      const body={id:+card.dataset.id,rows};if(box.dataset.base==='')body.total=baseOf();
+      const r=await pcPost('/p/jobs',body);sv.disabled=false;
+      if(!r.ok)return msg('err',r.error||'บันทึกไม่ได้');
+      const st=JA_ST[r.ja.state];msg(r.ja.state==='done'?'ok':'',(st?st[1]:'บันทึกแล้ว')+(r.ja.state==='part'?' เหลือ '+pcM(r.ja.left):'')+' · โดย '+r.ja.by+(r.ja.state==='done'?' · นับเป็นต้นทุนของแต่ละ SO แล้ว':' · ยังไม่นับเป็นต้นทุนจนกว่าจะครบ'));
+      card.classList.toggle('ok',r.ja.state==='done');pcLoad(true)};
+    const cl=box.querySelector('.pcJaClr');if(cl)cl.onclick=async()=>{if(!confirm('ล้างการแบ่งตามเลขงานของใบ #'+card.dataset.id+' ?'))return;
+      const r=await pcPost('/p/jobs',{id:+card.dataset.id,clear:1});if(!r.ok)return msg('err',r.error||'ล้างไม่ได้');msg('ok','ล้างแล้ว');pcLoad(true)}});
   $$('#pcWrap .pcChipSo').forEach(c=>c.onclick=()=>{const i=c.closest('.pcSide').querySelector('.pcSoIn');const v=i.value.trim();
     i.value=v.split(/\s+/).includes(c.dataset.so)?v:(v+' '+c.dataset.so).trim()});
 }
