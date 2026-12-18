@@ -2360,6 +2360,7 @@ async function renderWeek(){
         <option value="all" ${team?'selected':''}>ทั้งทีม</option>${WK_PEOPLE.map(p=>`<option value="${esc(p)}" ${d.who===p?'selected':''}>${esc(p)}</option>`).join('')}
       </select>
       <span style="flex:1"></span>
+      ${pcOn()&&PCD?'<button class="btn2" id="wkOvGo" title="ยอดขาย + ต้นทุนจัดซื้อ + % ต้นทุน รายเดือน/รายสัปดาห์ และทุกออเดอร์ย้อนหลัง">📊 ภาพรวมต้นทุนย้อนหลัง ↓</button>':''}
       <button class="btnG" id="wkCopy">📋 copy รายงาน</button>
       <div style="flex-basis:100%;font-size:11.5px;color:var(--ink-3)">นับจากใบสั่งขาย (SO) ที่อนุมัติแล้วใน ERP · เฉพาะบรรทัดเสื้อยืดของ MerchMaker (ไม่รวม Giftwise) · ตัดใหม่/สต๊อก ตามประเภทสินค้าใน ERP${team?'':` · ยอดของ ${esc(d.who)} = ออเดอร์ที่มีงานบนบอร์ดเป็น PIC ของเขา`}</div>
     </div>
@@ -2426,12 +2427,16 @@ async function renderWeek(){
     </div>`})()}
     ${(d.otherJobs||[]).length?`<div class="supbox" style="padding:12px 14px">
       <div class="wkSec" style="margin-top:0">งานเสื้อของทีมใต้ SO Giftwise · รายเลขงาน (${d.otherJobs.length}) <small style="color:var(--ink-3);font-weight:400">เปิดงานสัปดาห์นี้ · ไม่นับในยอด/ต้นทุนรวมของทีม MerchMaker</small></div>
-      ${d.otherJobs.map(j=>{const k=gwCalc(j);return `<div class="wkRow"><span><b>${esc(j.job)}</b> <small style="display:inline">${esc(j.so)}</small>
+      ${d.otherJobs.map(j=>{const k=gwCalc(j);return `<div class="wkRow${k?({r:' cR',y:' cY',g:' cG',n:''})[k.cls]:''}"><span><b>${esc(j.job)}</b> <small style="display:inline">${esc(j.so)}</small>
         <small>${esc((j.name||'').slice(0,70))} · ${j.qty?pcs(j.qty):'ไม่รู้จำนวน'}${j.pic?' · '+esc(j.pic):''}${j.screen?' · สกรีน'+esc(j.screen):''}${j.stock?' · สต๊อก':''}</small>
-        ${k?`<span class="wkCost${k.total?'':' none'}" style="white-space:normal">ต้นทุน <b>${k.total?pcM(k.total):'—'}</b>${[k.bills||k.nb?`บิล ${pcM(k.bills)}${k.nb?' ('+k.nb+')':''}`:'',k.shirt?`เสื้อสต๊อก ${pcM(k.shirt)}<span class="fxTag">fixed</span>`:'',k.print?`พิมพ์ใน ${pcM(k.print)}<span class="fxTag">fixed</span>`:''].filter(Boolean).map(x=>' · '+x).join('')}</span><span class="cMiss" title="${esc([...k.miss,...k.assume.map(a=>'สมมติ: '+a)].join('\n'))}">⚠ ต้องการมูลค่างาน</span>`:''}</span>
-        <span style="display:flex;gap:6px;align-items:center">${k?`<span class="cPct n" title="ยังไม่มีมูลค่างานก่อน VAT ของเลขงานนี้ คิด % ไม่ได้">${k.total?'ไม่มีมูลค่า':'ไม่มีต้นทุน'}</span>`:''}</span></div>`}).join('')}
-      ${pcOn()&&PCD?'<div class="pcSub" style="margin:8px 0 0">ต้นทุนต่อเลขงาน = ใบขอจ่ายที่ระบุเลขงานเดียว + แถวที่ทีมแบ่งตามเลขงาน + fixed (สต๊อก/สกรีนใน) · ยังคิด % ไม่ได้จนกว่าจะมีมูลค่างานก่อน VAT ของแต่ละเลขงาน</div>':''}
-    </div>`:''}`;
+        ${gwCostLine(k)}</span>
+        <span style="display:flex;gap:6px;align-items:center">${gwChip(k)}${k?`<button class="btn2" data-gwv="${esc(j.job)}" title="ใส่/แก้ ราคาขายรวม (ก่อน VAT) ของเลขงานนี้ในการ์ดต้นทุน">${k.val?'แก้มูลค่างาน':'ใส่มูลค่างาน'}</button>`:''}</span></div>`}).join('')}
+      ${pcOn()&&PCD?'<div class="pcSub" style="margin:8px 0 0">ต้นทุนต่อเลขงาน = ใบขอจ่าย/แถวชีตที่ระบุเลขงานเดียว + แถวที่ทีมแบ่งตามเลขงาน + fixed (สต๊อก/สกรีนใน) · % = ต้นทุน ÷ มูลค่างาน ("ราคาขายรวม" ก่อน VAT ในการ์ดต้นทุนของเลขงาน กดปุ่ม ใส่มูลค่างาน) · สีเดียวกับ SO</div>':''}
+    </div>`:''}
+    ${pcOn()&&PCD?'<div id="ovWrap"></div>':''}`;
+  $$('#wkWrap [data-gwv]').forEach(b=>b.onclick=e=>{e.stopPropagation();openCost(b.dataset.gwv)});
+  const og=$('#wkOvGo');if(og)og.onclick=()=>{const o=$('#ovWrap');if(o)o.scrollIntoView({behavior:'smooth',block:'start'})};
+  ovShow();
   $$('#wkWrap [data-pcgo]').forEach(b=>b.onclick=e=>{e.stopPropagation();pcGo(+b.dataset.pcgo)});
   $$('#wkWrap [data-soc]').forEach(el=>{const go=()=>soCostOpen(el.dataset.soc,el.dataset.qty,el.dataset.cust);el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
   $$('#wkWrap [data-wks]').forEach(b=>b.onclick=()=>{wkSort=b.dataset.wks;renderWeek()});
@@ -2446,6 +2451,121 @@ async function renderWeek(){
       `• ปีเป้า ${y.key}: ${bahtS(y.value)}`+(y.target?` = ${y.pct}% ของเป้า ${bahtS(y.target)} · เหลือ ${bahtS(y.gap)}`:''),''];
     navigator.clipboard.writeText(L.filter(x=>x!=='').join('\n'))
       .then(()=>toast('copy รายงานแล้ว — เอาไปวางในไลน์ได้เลย')).catch(()=>toast('copy ไม่ได้ ลองใหม่'))};
+}
+
+/* ============ ภาพรวมต้นทุนย้อนหลัง (เพชร 18 ธ.ค. 69) — ลิงก์ทีมเท่านั้น ไม่โหลดบนลิงก์เซล/ช่าง/ใบงาน ============
+   ทีม MerchMaker (SO เสื้อ + SO อื่นที่ไม่ใช่เสื้อ) + งานเสื้อใต้ SO Giftwise = ยอดขาย ต้นทุนจัดซื้อ % ต้นทุน รายเดือน/รายสัปดาห์
+   ออเดอร์ทุกใบตั้งแต่วันแรกของข้อมูล ERP · ต้นทุน/สีคิดแบบเดียวกับออเดอร์สัปดาห์นี้ (soCalc/gwCalc) */
+let OV={d:null,key:'',at:0,busy:false,err:'',per:'m',sel:'',q:'',f:'all',g:'all',lim:60,sort:'date',wkAll:false};
+const OV_G={mm:'เสื้อ MM',gw:'งาน Giftwise',mo:'MM อื่น'};
+const OV_TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const ovAdd=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const ovMon=s=>{const d=new Date(String(s).slice(0,10)+'T00:00:00Z');return ovAdd(String(s).slice(0,10),-((d.getUTCDay()+6)%7))};
+const ovD=s=>{const[,m,d]=String(s).split('-');return m?+d+' '+OV_TM[+m-1]:''};
+const ovPLab=k=>OV.per==='m'?(([y,m])=>OV_TM[+m-1]+' '+(+y+543))(k.split('-')):ovD(k)+' – '+ovD(ovAdd(k,6));
+function ovShow(){if(SHARE_LINK||!pcOn()||!PCD)return;ovRender();
+  if(!OV.busy&&(OV.key!==wkWho||(!OV.d&&!OV.err)||Date.now()-OV.at>(OV.err?60e3:10*60e3)))ovLoad()}
+async function ovLoad(){if(SHARE_LINK||!pcOn())return;OV.busy=true;const key=wkWho;
+  try{const d=await (await fetch(`${SALES_API}?all=1&who=${encodeURIComponent(key)}`)).json();
+    if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');OV.d=d;OV.err=''}
+  catch(e){OV.err=/fetch/i.test(String(e.message||e))?'เน็ตหลุดหรือบอทยอดขายไม่ตอบ':String(e.message||e)}
+  OV.key=key;OV.at=Date.now();OV.busy=false;
+  if(key!==wkWho)return ovShow();ovRender()}
+function ovItems(){const d=OV.d,out=[];
+  for(const r of d.allOrders||[])out.push({g:'mm',date:r.date||'',so:r.so,name:r.customer||r.so,qty:r.qty,
+    sub:`${r.so} · ${pcs(r.qty)} · ${r.type==='sew'?'ตัดใหม่':'สต๊อก'}${r.pic?' · '+r.pic:''}`,val:r.soValue||0,k:soCalc(r),r});
+  for(const o of d.otherSos||[]){const r={...o,lines:[],jobs:[],nonTee:true};
+    out.push({g:'mo',date:o.date||'',so:o.so,name:o.customer||o.so,qty:0,sub:`${o.so} · ไม่มีเสื้อยืดในใบนี้`,val:o.soValue||0,k:soCalc(r),r})}
+  for(const j of d.allJobs||[]){const k=gwCalc(j);
+    out.push({g:'gw',date:j.opened||'',so:j.so,job:j.job,name:j.job+' · '+(j.customer||j.so),qty:j.qty||0,
+      sub:`${j.so} · ${(j.name||'').slice(0,60)}${j.qty?' · '+pcs(j.qty):''}${j.pic?' · '+j.pic:''}`,val:k?k.val:0,k,j})}
+  return out}
+// ไม่ครบ = มีรายการต้นทุนที่ยังขาด (ไม่นับ "ยังไม่มีมูลค่างาน" ของ Giftwise)
+const ovInc=k=>!!k&&k.miss.some(m=>!/มูลค่างาน/.test(m));
+function ovAgg(items){const z=()=>({n:0,val:0,tc:0,nc:0,cv:0,cc:0,inc:0,red:0,fv:0,fc:0,nv:0});
+  const a={mm:z(),gw:z(),mo:z(),all:z()};
+  for(const it of items)for(const t of [a[it.g],a.all]){const k=it.k;t.n++;t.val+=it.val;if(!it.val)t.nv++;
+    if(k&&k.total>0){t.nc++;t.tc+=k.total}
+    if(k&&k.pct!=null){t.cv+=it.val;t.cc+=k.total;if(k.cls==='r')t.red++;
+      if(ovInc(k))t.inc++;else{t.fv+=it.val;t.fc+=k.total}}}
+  return a}
+const ovK=t=>{const pct=t.cv>0?t.cc/t.cv*100:null;return {pct,total:t.cc,cls:pct==null?'n':pct>CP_R?'r':t.inc?'n':pct>CP_Y?'y':'g'}};
+const ovFull=t=>{if(!(t.fv>0))return '';const p=t.fc/t.fv*100;return `<small style="color:var(--ink-3)">เฉพาะที่ครบ <span class="cPct ${p>CP_R?'r':p>CP_Y?'y':'g'}" style="font-size:10.5px;padding:1px 5px">${Math.round(p)}%</span></small>`};
+function ovRender(){
+  const w=$('#ovWrap');if(!w)return;
+  const hd=`<div class="wkSec" style="margin-top:0">📊 ภาพรวมต้นทุนย้อนหลัง · ทีม MerchMaker + งานเสื้อใต้ SO Giftwise${wkWho!=='all'?' · '+esc(wkWho):''}</div>`;
+  if(!OV.d||OV.key!==wkWho){w.innerHTML=`<div class="supbox" style="padding:12px 14px">${hd}<div style="color:${OV.err&&OV.key===wkWho?'var(--crit-ink)':'var(--ink-3)'};padding:14px 0">${OV.err&&OV.key===wkWho?'ดึงออเดอร์ย้อนหลังไม่ได้: '+esc(OV.err)+' (ลองใหม่อัตโนมัติใน 1 นาที)':'กำลังโหลดออเดอร์ทุกใบย้อนหลัง…'}</div></div>`;return}
+  const items=ovItems().filter(it=>it.date),A=ovAgg(items);
+  const pk=it=>OV.per==='m'?it.date.slice(0,7):ovMon(it.date);
+  const byP=new Map();for(const it of items){const k=pk(it);if(!byP.has(k))byP.set(k,[]);byP.get(k).push(it)}
+  let keys=[...byP.keys()].sort().reverse();const allKeys=keys.length;
+  if(OV.per==='w'&&!OV.wkAll)keys=keys.slice(0,12);
+  if(OV.sel&&!byP.has(OV.sel))OV.sel='';
+  const gc=(t,g)=>t.n?`${t.val?`<b>${bahtS(t.val)}</b>`:'<span style="color:var(--ink-3)">ไม่มีมูลค่า</span>'}<br><small style="color:var(--ink-3)">${t.n} ${g==='gw'?'งาน':'ใบ'}${t.tc?' · ต้นทุน '+bahtS(t.tc):''}${g==='gw'&&t.nv&&t.val?' · ไม่มีมูลค่า '+t.nv:''}</small>${t.cv?' '+cpChip(ovK(t)):''}`:'<span style="color:var(--ink-3)">—</span>';
+  const row=(lab,a,key,cur)=>`<tr ${key?`data-ovsel="${esc(key)}" style="cursor:pointer${cur?';background:var(--accent-soft)':''}" title="กดเพื่อดูออเดอร์ของช่วงนี้ด้านล่าง"`:'style="border-bottom:2px solid var(--line-2);background:var(--surface-2)"'}>
+    <td><b>${lab}</b></td><td>${gc(a.mm,'mm')}</td><td>${gc(a.gw,'gw')}</td><td>${gc(a.mo,'mo')}</td>
+    <td><b>${bahtS(a.all.val)}</b></td><td><b>${a.all.tc?bahtS(a.all.tc):'—'}</b></td>
+    <td>${cpChip(ovK(a.all))}<br>${ovFull(a.all)}</td>
+    <td><small>มีต้นทุน <b>${a.all.nc}</b>/${a.all.n}${a.all.inc?` · ไม่ครบ ${a.all.inc}`:''}${a.all.red?` · <b style="color:var(--crit-ink)">แดง ${a.all.red}</b>`:''}</small></td></tr>`;
+  const per=`<div class="cBar"><span style="font-size:12px;color:var(--ink-3)">ดูเป็น</span>
+    <button class="btn2${OV.per==='m'?' on':''}" data-ovper="m">รายเดือน</button><button class="btn2${OV.per==='w'?' on':''}" data-ovper="w">รายสัปดาห์</button>
+    <span style="font-size:11.5px;color:var(--ink-3)">กดแถวเพื่อดูออเดอร์ของช่วงนั้น · เขียว ≤${CP_Y}% · เหลือง ${CP_Y}–${CP_R}% · แดง >${CP_R}% · เทา "≥" = ต้นทุนยังไม่ครบ</span></div>`;
+  const tab=`<div style="overflow-x:auto"><table class="ktab"><thead><tr><th>${OV.per==='m'?'เดือน':'สัปดาห์ (จ.–อา.)'}</th><th>เสื้อ MerchMaker</th><th>งานเสื้อใต้ SO Giftwise</th><th>SO อื่นของ MM (ไม่ใช่เสื้อ)</th><th>ยอดขายรวม</th><th>ต้นทุนจัดซื้อรวม</th><th>% ต้นทุน</th><th>ความครบ</th></tr></thead><tbody>
+    ${row('รวมทั้งหมด<br><small style="color:var(--ink-3);font-weight:400">ตั้งแต่ '+(OV.d.dataFrom?esc(ovD(OV.d.dataFrom)+' '+(+OV.d.dataFrom.slice(0,4)+543)):'')+'</small>',A,'',false)}
+    ${keys.map(k=>row(esc(ovPLab(k)),ovAgg(byP.get(k)),k,OV.sel===k)).join('')}
+    </tbody></table></div>
+    ${OV.per==='w'&&allKeys>12?`<button class="btn2" id="ovWkAll" style="margin-top:6px">${OV.wkAll?'ย่อเหลือ 12 สัปดาห์':'ดูทั้งหมด '+allKeys+' สัปดาห์'}</button>`:''}`;
+  const known=new Set([...(OV.d.allOrders||[]).map(r=>r.so),...(OV.d.otherSos||[]).map(r=>r.so),...(OV.d.allJobs||[]).map(j=>j.so)]);
+  const excl=Object.keys(PCD.bySo||{}).filter(s=>!known.has(s)).length;
+  const stuck=(PCD.open||[]).length+(PCD.needSplit||[]).length+(PCD.mismatch||[]).length+(PCD.needJobs||[]).length;
+  const foot=`<div class="pcSub" style="margin:10px 0 0">ยอดขาย = มูลค่า SO ทั้งใบก่อน VAT (งาน Giftwise = "ราคาขายรวม" ก่อน VAT ที่ทีมใส่ในการ์ดต้นทุนของเลขงาน) ·
+    % ต้นทุน = ต้นทุนรวม ÷ ยอดขาย คิดเฉพาะใบที่มีทั้งต้นทุนและยอดขาย · ต้นทุน = ใบขอจ่ายจากกลุ่ม LINE (ตั้งแต่ 15 ธ.ค.) + <span class="fxTag">ชีตเก่า</span> แถวจากชีต Checklists/รอจ่ายก่อนบอทเริ่ม (ยอดตามชีต · ชีตรอจ่ายเป็นยอดรวม VAT % อาจสูงไปราว 7 จุด) + ที่ทีมกรอกเอง + <span class="fxTag">fixed</span> เสื้อสต๊อก/ค่าพิมพ์ใน ·
+    ออเดอร์จาก ERP เดิมส่วนใหญ่ไม่ระบุเทคนิคพิมพ์ → ค่าพิมพ์ fixed คิดไม่ได้ จึงขึ้นเทา "≥" (ดู "เฉพาะที่ครบ" ประกอบ) ·
+    ${stuck?`<b>ค้างผูก ${stuck} ใบ</b> ยังไม่มี SO จึงยังไม่อยู่ใน % <button class="btn2" id="ovPc" style="padding:2px 8px">ไปผูกที่แท็บต้นทุนจัดซื้อ</button> · `:'ค้างผูก 0 ใบ · '}
+    ${excl?`SO ในบอท/ชีตที่ไม่ใช่ SO ของทีมนี้ (ส่วนใหญ่ของ Giftwise) ${excl.toLocaleString()} ใบ ไม่นับ · `:''}ลิงก์เซลไม่เห็นส่วนนี้</div>`;
+  w.innerHTML=`<div class="supbox" style="padding:12px 14px">${hd}${per}${tab}${foot}</div>
+    <div class="supbox" style="padding:12px 14px" id="ovListBox"></div>`;
+  $$('#ovWrap [data-ovper]').forEach(b=>b.onclick=()=>{OV.per=b.dataset.ovper;OV.sel='';OV.lim=60;ovRender()});
+  $$('#ovWrap [data-ovsel]').forEach(tr=>tr.onclick=()=>{OV.sel=OV.sel===tr.dataset.ovsel?'':tr.dataset.ovsel;OV.lim=60;ovRender();const l=$('#ovListBox');if(l&&OV.sel)l.scrollIntoView({behavior:'smooth',block:'start'})});
+  const wa=$('#ovWkAll');if(wa)wa.onclick=()=>{OV.wkAll=!OV.wkAll;ovRender()};
+  const pb=$('#ovPc');if(pb)pb.onclick=()=>{view='pc';$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v==='pc'));pcTab='open';render();scrollTo(0,0)};
+  ovList(items,pk)}
+function ovList(items,pk){
+  const box=$('#ovListBox');if(!box)return;
+  const rc={r:' cR',y:' cY',g:' cG',n:''};
+  const fOk={all:()=>true,cost:k=>k&&k.total>0,r:k=>k&&k.cls==='r',y:k=>k&&k.cls==='y',g:k=>k&&k.cls==='g',n:k=>k&&k.total>0&&ovInc(k),none:k=>!k||!(k.total>0)};
+  const base=it=>(!OV.sel||pk(it)===OV.sel)&&(OV.g==='all'||it.g===OV.g);
+  const cnt=f=>items.filter(it=>base(it)&&fOk[f](it.k)).length;
+  const fb=(f,lab)=>`<button class="btn2${OV.f===f?' on':''}" data-ovf="${f}">${lab} (${cnt(f)})</button>`;
+  const gb=(g,lab)=>`<button class="btn2${OV.g===g?' on':''}" data-ovg="${g}">${lab}</button>`;
+  const rowH=it=>{const k=it.k,so=it.g!=='gw';
+    return `<div class="wkRow${so?' soClick':''}${k?rc[k.cls]:''}"${so?` role="button" tabindex="0" data-soc="${esc(it.so)}" data-qty="${+it.qty||0}" data-cust="${esc(it.r.customer||'')}" title="กดเพื่อดูโครงสร้างต้นทุนของ ${esc(it.so)}"`:''}>
+      <span><b>${esc(it.name)}</b> <span class="pill muted" style="font-size:10.5px">${OV_G[it.g]}</span>
+      <small>${esc(thDate(it.date))} · ${esc(it.sub)}</small>${so?soCostLine(it.r,k):gwCostLine(k)}${so?'<span class="soGo">โครงสร้างต้นทุน ›</span>':''}</span>
+      <span style="display:flex;gap:6px;align-items:center">${so?cpChip(k):gwChip(k)}${so?'':`<button class="btn2" data-gwv="${esc(it.job)}">${it.val?'แก้มูลค่างาน':'ใส่มูลค่างาน'}</button>`}<b>${it.val?bahtS(it.val):''}</b></span></div>`};
+  box.innerHTML=`<div class="wkSec" style="margin-top:0">ทุกออเดอร์ย้อนหลัง${OV.sel?' · '+esc(ovPLab(OV.sel))+' <button class="btn2" id="ovClr" style="padding:2px 8px">ดูทุกช่วง</button>':''} (<span id="ovCnt"></span>)</div>
+    <div class="cBar" style="flex-wrap:wrap"><input id="ovQ" type="search" placeholder="ค้นหา SO / ลูกค้า / เลขงาน" value="${esc(OV.q)}" style="padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;min-width:200px;font-size:12.5px">
+      ${gb('all','ทุกกลุ่ม')}${gb('mm','เสื้อ MM')}${gb('gw','งาน Giftwise')}${gb('mo','SO อื่นของ MM')}</div>
+    <div class="cBar" style="flex-wrap:wrap">${fb('all','ทั้งหมด')}${fb('cost','มีต้นทุน')}${fb('r','🔴 แดง')}${fb('y','🟡 เหลือง')}${fb('g','🟢 เขียว')}${fb('n','ไม่ครบ')}${fb('none','ไม่มีต้นทุน')}
+      <span style="font-size:12px;color:var(--ink-3)">เรียง</span><button class="btn2${OV.sort==='date'?' on':''}" data-ovs="date">วันที่ล่าสุด</button><button class="btn2${OV.sort==='pct'?' on':''}" data-ovs="pct">% สูงก่อน</button></div>
+    <div id="ovRows"></div>`;
+  // พิมพ์ค้นหา = วาดเฉพาะแถว ไม่แทนที่ช่องค้นหา (เคอร์เซอร์/การพิมพ์ไทยไม่หลุด)
+  const paint=()=>{const q=OV.q.trim().toLowerCase();
+    const L=items.filter(it=>base(it)&&fOk[OV.f](it.k)&&(!q||[it.so,it.job,it.name,it.sub].some(x=>String(x||'').toLowerCase().includes(q))));
+    L.sort(OV.sort==='pct'?(a,b)=>((b.k&&b.k.pct)??-1)-((a.k&&a.k.pct)??-1):(a,b)=>b.date.localeCompare(a.date)||b.val-a.val);
+    $('#ovCnt').textContent=L.length.toLocaleString();
+    $('#ovRows').innerHTML=(L.length?L.slice(0,OV.lim).map(rowH).join(''):'<div style="color:var(--ink-3);font-size:12.5px;padding:8px 0">ไม่มีออเดอร์ตามที่เลือก</div>')
+      +(L.length>OV.lim?`<button class="btn2" id="ovMore" style="margin-top:8px">ดูเพิ่ม (เหลืออีก ${(L.length-OV.lim).toLocaleString()})</button>`:'');
+    const mo=$('#ovMore');if(mo)mo.onclick=()=>{OV.lim+=100;paint()};
+    $$('#ovRows [data-gwv]').forEach(b=>b.onclick=e=>{e.stopPropagation();openCost(b.dataset.gwv)});
+    $$('#ovRows [data-pcgo]').forEach(b=>b.onclick=e=>{e.stopPropagation();pcGo(+b.dataset.pcgo)});
+    $$('#ovRows [data-soc]').forEach(el=>{const go=()=>soCostOpen(el.dataset.soc,el.dataset.qty,el.dataset.cust);el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}})};
+  paint();
+  $('#ovQ').oninput=e=>{OV.q=e.target.value;OV.lim=60;paint()};
+  $$('#ovListBox [data-ovf]').forEach(b=>b.onclick=()=>{OV.f=b.dataset.ovf;OV.lim=60;ovList(items,pk)});
+  $$('#ovListBox [data-ovg]').forEach(b=>b.onclick=()=>{OV.g=b.dataset.ovg;OV.lim=60;ovList(items,pk)});
+  $$('#ovListBox [data-ovs]').forEach(b=>b.onclick=()=>{OV.sort=b.dataset.ovs;paint();$$('#ovListBox [data-ovs]').forEach(x=>x.classList.toggle('on',x.dataset.ovs===OV.sort))});
+  const cl=$('#ovClr');if(cl)cl.onclick=()=>{OV.sel='';OV.lim=60;ovRender()};
 }
 
 /* ============ ลิงก์เซล: ดูแผนงานของตัวเอง (read-only คนละลิงก์กับบอร์ดจัดซื้อ) ============ */
@@ -2898,7 +3018,8 @@ function soCalc(r){
   if(!pcOn()||!PCD)return null;
   const F=PCD.fixed||{models:{},missing:{},print:{},printMissing:{},sizes:[],step:5};
   const c=PCD.bySo[r.so],mn=(PCD.manBySo||{})[r.so],mnOk=mn&&mn.n;
-  const bills=(c?c.cost:0)+(mnOk?mn.cost:0),nb=(c?c.n+c.sheet:0)+(mnOk?mn.n:0),pend=c?c.pending:0;
+  const hist=c?c.hist||0:0;
+  const bills=(c?c.cost:0)+(mnOk?mn.cost:0),nb=(c?c.n+c.sheet+hist:0)+(mnOk?mn.n:0),pend=c?c.pending:0;
   const L=r.lines||[],inH=(r.inScreen||[]).length>0,noB=!(r.jobs||[]).length,prFx=inH||noB;
   let shirt=0,print=0;const miss=new Set(),as=new Set();
   for(const l of L){
@@ -2911,6 +3032,8 @@ function soCalc(r){
       else{const p=l.p==null?1:l.p;if(l.p==null)as.add('ไม่รู้จำนวนตำแหน่งพิมพ์ ใช้ 1');print+=rate*p*l.q}}
   }
   if(prFx&&!inH&&print)as.add('ไม่มีงานบนบอร์ด → ถือว่าพิมพ์ในบ้าน ใช้ค่าพิมพ์ fixed');
+  if(hist)as.add(`มี ${hist} แถวจากชีตย้อนหลัง (ก่อนบอทเริ่ม 15 ธ.ค.) ใช้ยอดตามชีต · ชีตรอจ่ายเป็นยอดรวม VAT`);
+  if(!L.length&&r.nonTee&&nb)as.add('ใบนี้ไม่มีเสื้อยืด (หมวก/กระเป๋า/อื่น ๆ) · ต้นทุน = บิลที่ผูกเท่านั้น');
   const sewQ=L.filter(l=>l.k==='sew').reduce((a,l)=>a+(l.q||0),0);
   const minC=Math.min(...Object.values(F.models).flatMap(t=>Object.values(t.cost)));
   if(sewQ&&!nb)miss.add('ตัดใหม่: ยังไม่มีบิลผูก SO นี้');
@@ -2918,14 +3041,14 @@ function soCalc(r){
   if(pend)miss.add(`มี ${pend} ใบรอแบ่ง/รอเลือกยอด`);
   const fixed=Math.round((shirt+print)*100)/100,total=bills+fixed,pct=r.soValue>0&&total>0?total/r.soValue*100:null;
   const cls=pct==null?'n':pct>CP_R?'r':miss.size?'n':pct>CP_Y?'y':'g';
-  return {bills,nb,fixed,shirt,print,total,pct,cls,miss:[...miss],assume:[...as],pend,inH}}
+  return {bills,nb,fixed,shirt,print,total,pct,cls,miss:[...miss],assume:[...as],pend,inH,hist}}
 function cpChip(k){if(!k)return '';const t=k.pct==null?'ไม่มีต้นทุน':(k.cls==='n'?'≥':'')+Math.round(k.pct)+'%';
   const tip=k.pct==null?'ยังไม่มีต้นทุน (ไม่มีบิลผูก และไม่มีต้นทุน fixed)':`ต้นทุน ${pcM(k.total)} ÷ มูลค่า SO ก่อน VAT`+(k.cls==='n'?' · ต้นทุนยังไม่ครบ — ไม่ขึ้นเขียว/เหลืองจนกว่าจะครบ':'');
   return `<span class="cPct ${k.cls}" title="${esc(tip)}">${t}</span>`}
 function soCostLine(r,k){
   if(!k)return '';
   const wait=k.pend?` <button type="button" class="pcPill warn" data-pcgo="${(PCD.bySo[r.so]||{wait:[]}).wait[0]||''}" title="มีใบที่ผูก SO นี้แต่ยังรอแบ่งหลาย SO / รอเลือกยอด / ยังไม่มียอด — ยังไม่นับในต้นทุน">รอแบ่ง/ยอด ${k.pend} ใบ</button>`:'';
-  const parts=[k.bills||k.nb?`บิล ${pcM(k.bills)}${k.nb?' ('+k.nb+')':''}`:'',k.shirt?`เสื้อสต๊อก ${pcM(k.shirt)}<span class="fxTag">fixed</span>`:'',k.print?`พิมพ์ใน ${pcM(k.print)}<span class="fxTag">fixed</span>`:''].filter(Boolean);
+  const parts=[k.bills||k.nb?`บิล ${pcM(k.bills)}${k.nb?' ('+k.nb+')':''}${k.hist?'<span class="fxTag" title="รวมแถวจากชีตย้อนหลัง (ก่อนบอทเริ่ม 15 ธ.ค.) ยอดตามชีต">ชีตเก่า '+k.hist+'</span>':''}`:'',k.shirt?`เสื้อสต๊อก ${pcM(k.shirt)}<span class="fxTag">fixed</span>`:'',k.print?`พิมพ์ใน ${pcM(k.print)}<span class="fxTag">fixed</span>`:''].filter(Boolean);
   const mis=k.miss.length||k.assume.length?`<span class="cMiss" title="${esc([...k.miss,...k.assume.map(a=>'สมมติ: '+a)].join('\n'))}">${k.miss.length?'⚠ ต้นทุนไม่ครบ':'ⓘ มีสมมติ'}</span>`:'';
   return `<span class="wkCost${k.total?'':' none'}" style="white-space:normal">ต้นทุน <b>${k.total?pcM(k.total):'—'}</b>${parts.length?' · '+parts.join(' · '):''}${r.soValue?` · มูลค่า SO ${bahtS(r.soValue)}`:''}</span>${mis}${wait}`}
 // งานเสื้อของทีมใต้ SO Giftwise: รายเลขงาน · ต้นทุน = บิลที่ผูกเลขงาน + fixed (สต๊อก/สกรีนใน) · ยังไม่มีมูลค่ารายงาน
@@ -2937,8 +3060,23 @@ function gwCalc(j){
   if(j.stock){if(!j.qty)miss.push('ไม่รู้จำนวนตัว (ใส่จำนวนในการ์ดงาน)');else if(F.models[j.m]){const g=fxShirt(F,j.m,j.s);shirt=g.c*j.qty;if(g.a)as.push(g.a)}else miss.push('ไม่มีต้นทุน fixed: '+(F.missing[j.m]||'รุ่น '+j.m))}
   if(j.screen==='ใน'){if(!j.qty)miss.push('ไม่รู้จำนวนตัว → คิดค่าพิมพ์ใน fixed ไม่ได้');else{print=F.print.Silkscreen*j.qty;as.push('ไม่รู้เทคนิค/ตำแหน่งพิมพ์ ใช้สกรีน 1 ตำแหน่ง')}}
   if(pend)miss.push(`มี ${pend} ใบรอแบ่ง/รอเลือกยอด`);
-  miss.push('ยังไม่มีมูลค่างานก่อน VAT ของเลขงานนี้ (ต้องได้ยอดบรรทัดของงานนี้ใน SO Giftwise จากเซล) → คิด % ไม่ได้');
-  return {bills,nb,shirt,print,total:bills+shirt+print,pend,miss,assume:as}}
+  if(!j.stock&&!nb)miss.push('ตัดใหม่: ยังไม่มีบิลผูกเลขงานนี้');
+  if(b&&b.hist)as.push(`มี ${b.hist} แถวจากชีตย้อนหลัง (ก่อนบอทเริ่ม 15 ธ.ค.) ใช้ยอดตามชีต · ชีตรอจ่ายเป็นยอดรวม VAT`);
+  // มูลค่างาน = "ราคาขายรวม" ในการ์ดต้นทุนของเลขงาน (ทีมใส่ยอดก่อน VAT ของบรรทัดงานนี้ใน SO Giftwise)
+  const val=+((typeof PROC!=='undefined'&&PROC[j.job]||{}).sale_price)||0;
+  if(!val)miss.push('ยังไม่มีมูลค่างานก่อน VAT ของเลขงานนี้ → ใส่ "ราคาขายรวม" ในการ์ดต้นทุนของเลขงาน (ปุ่ม ใส่มูลค่างาน) แล้ว % จะขึ้นเอง');
+  const total=bills+shirt+print,pct=val>0&&total>0?total/val*100:null;
+  const cm=miss.filter(m=>!/มูลค่างาน/.test(m)).length;
+  const cls=pct==null?'n':pct>CP_R?'r':cm?'n':pct>CP_Y?'y':'g';
+  return {bills,nb,shirt,print,total,pend,miss,assume:as,val,pct,cls,hist:b?b.hist||0:0}}
+function gwChip(k){if(!k)return '';
+  if(k.pct==null&&k.total&&!k.val)return '<span class="cPct n" title="ยังไม่มีมูลค่างานก่อน VAT ของเลขงานนี้ คิด % ไม่ได้ → กด ใส่มูลค่างาน">ไม่มีมูลค่า</span>';
+  return cpChip(k).replace('มูลค่า SO ก่อน VAT','มูลค่างานก่อน VAT')}
+function gwCostLine(k){if(!k)return '';
+  const parts=[k.bills||k.nb?`บิล ${pcM(k.bills)}${k.nb?' ('+k.nb+')':''}${k.hist?'<span class="fxTag">ชีตเก่า '+k.hist+'</span>':''}`:'',k.shirt?`เสื้อสต๊อก ${pcM(k.shirt)}<span class="fxTag">fixed</span>`:'',k.print?`พิมพ์ใน ${pcM(k.print)}<span class="fxTag">fixed</span>`:''].filter(Boolean);
+  const cm=k.miss.filter(m=>!/มูลค่างาน/.test(m)).length;
+  const mis=k.miss.length||k.assume.length?`<span class="cMiss" title="${esc([...k.miss,...k.assume.map(a=>'สมมติ: '+a)].join('\n'))}">${!k.val?'⚠ ต้องการมูลค่างาน':cm?'⚠ ต้นทุนไม่ครบ':'ⓘ มีสมมติ'}</span>`:'';
+  return `<span class="wkCost${k.total?'':' none'}" style="white-space:normal">ต้นทุน <b>${k.total?pcM(k.total):'—'}</b>${parts.length?' · '+parts.join(' · '):''}${k.val?` · มูลค่างาน ${bahtS(k.val)}`:''}</span>${mis}`}
 // ต้นทุนของ SO หนึ่งตัว ในรายการออเดอร์สัปดาห์นี้ (ไม่โหลดบนลิงก์เซล/ช่าง/ใบงาน)
 function pcSoCost(so){
   if(!pcOn()||!PCD||!so)return '';
@@ -2976,10 +3114,10 @@ function soCostRender(){
   const tiedRows=[...d.tied.map(x=>`<tr class="socGo" data-pcgo="${x.id}" title="กดเพื่อดูใบ #${x.id} ในแท็บต้นทุนจัดซื้อ"><td>${pcT(x.at)}</td><td><b>${esc(x.supplier||'—')}</b>${x.item?'<br><small>'+esc(x.item)+'</small>':''}</td>
       <td>${esc(x.jobs||'')}${x.po?'<br><small>'+esc(x.po)+'</small>':''}</td><td>${esc(SOC_BASIS[x.basis]||x.basis)}${x.shared?' <span class="pcPill info">ส่วนของ SO นี้</span>':''}${x.jrows?'<br><small>แบ่งตามเลขงาน: '+x.jrows.map(j=>esc(j.job)+' '+pcM(j.amount)).join(' · ')+(x.jby?' · '+esc(x.jby):'')+'</small>':''}<br><small>ใบ #${x.id}${x.bills?' · บิล '+x.bills:''}</small></td><td class="n">${pcM(x.amount)}</td></tr>`),
     ...d.sheet.map(s=>`<tr><td>${esc(s.date||'')}</td><td><b>${esc(s.supplier||'—')}</b>${s.item?'<br><small>'+esc(s.item)+'</small>':''}</td><td>${esc(s.jobs||'')}${s.po?'<br><small>'+esc(s.po)+'</small>':''}</td>
-      <td>ชีตรอจ่าย (ไม่เจอในแชท)${s.shared?' <span class="pcPill warn">หลาย SO ยังไม่นับ</span>':''}</td><td class="n">${s.amount==null?'—':pcM(s.amount)}</td></tr>`),
+      <td>${s.hist?`ชีตย้อนหลัง (ก่อนบอทเริ่ม 15 ธ.ค.)${s.via==='map'?' · ผูกด้วยเลขงาน→SO':''}`:'ชีตรอจ่าย (ไม่เจอในแชท)'}${s.shared?' <span class="pcPill warn">หลาย SO ยังไม่นับ</span>':''}</td><td class="n">${s.amount==null?'—':pcM(s.amount)}</td></tr>`),
     ...d.wait.map(x=>`<tr class="socGo" data-pcgo="${x.id}"><td>${pcT(x.at)}</td><td><b>${esc(x.supplier||'—')}</b>${x.item?'<br><small>'+esc(x.item)+'</small>':''}</td><td>${esc(x.jobs||'')}</td>
       <td><span class="pcPill warn">รอแบ่ง/เลือกยอด</span><br><small>ใบ #${x.id} · กดไปแบ่ง</small></td><td class="n pcMu">ยังไม่นับ</td></tr>`)];
-  const tied=`<h3 class="pcH">จากใบขอจ่ายในกลุ่ม LINE <span class="pcN">${d.tied.length+d.sheet.length+d.wait.length}</span></h3>
+  const tied=`<h3 class="pcH">จากใบขอจ่ายในกลุ่ม LINE / ชีต <span class="pcN">${d.tied.length+d.sheet.length+d.wait.length}</span></h3>
     <p class="pcSub">อ่านอย่างเดียว · แก้ SO / แบ่งหลาย SO / เลือกยอด ที่แท็บต้นทุนจัดซื้อ (กดแถว)</p>
     ${tiedRows.length?`<div class="socScroll"><table class="pcTbl"><thead><tr><th>วันที่</th><th>ร้าน / รายการ</th><th>เลขงาน / PO</th><th>ที่มา</th><th class="n">ยอด</th></tr></thead><tbody>${tiedRows.join('')}</tbody></table></div>`:'<div class="pcNone">ยังไม่มีใบขอจ่ายที่ผูก SO นี้</div>'}`;
   const man=d.manual.map(x=>`<tr${SOC.edit===x.id?' class="socEd"':''}><td>${esc(cat[x.cat]||x.cat)}</td><td>${esc(x.item||'')}${x.note?'<br><small>'+esc(x.note)+'</small>':''}</td><td>${esc(x.supplier||'')}</td>
