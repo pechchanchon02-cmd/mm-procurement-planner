@@ -3025,7 +3025,8 @@ const CP_Y=60,CP_R=70;
 let wkSort='value',wkRedOnly=false;
 function fxShirt(F,m,s){const t=F.models[m];if(!t)return null;
   const has=F.sizes.filter(z=>t.cost[z]!=null),ix=z=>F.sizes.indexOf(z);
-  if(!s)return {c:t.cost[t.small||has[0]],a:'ไม่รู้ไซส์ ใช้ราคาไซส์เล็กสุด'};
+  if(!s){if(t.nosize&&t.cost[t.nosize]!=null)return {c:t.cost[t.nosize],a:`${t.th} ไม่ระบุไซส์/Free size ใช้ราคา ${t.nosize}`};
+    return {c:t.cost[t.small||has[0]],a:'ไม่รู้ไซส์ ใช้ราคาไซส์เล็กสุด'}}
   if(t.cost[s]!=null)return {c:t.cost[s],a:''};
   const i=ix(s),lo=has.filter(z=>ix(z)<i),hi=has.filter(z=>ix(z)>i);
   if(i<0||!lo.length)return {c:t.cost[hi[0]||has[0]],a:`${t.th} ${s} ใช้ราคา ${hi[0]||has[0]}`};
