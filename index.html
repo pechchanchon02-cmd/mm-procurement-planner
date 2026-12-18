@@ -3035,7 +3035,7 @@ function fxShirt(F,m,s){const t=F.models[m];if(!t)return null;
 // ค่าพิมพ์ = ก้อนเดียวของทั้งใบ ตามจำนวนตัวที่พิมพ์รวมทุกที่มา (fixed หรือ บิลค่าพิมพ์) · ค่าที่ทีมแก้เก็บที่บอทจัดซื้อ (so_adj) ไม่มีตัวเลขในโค้ดนี้
 const SOC_DEF_INC=l=>1;   // ค่าเริ่ม = ติ๊กทุกบรรทัด (มูลค่าทั้งใบ ตามกติกาเพชร 18 ธ.ค.) · ถ้าเพชรเลือก "เฉพาะเสื้อ" เปลี่ยนเป็น l=>l.k==='other'?0:1
 const SRC_TH={stock:'สต๊อก',sew:'ตัดใหม่',buy:'ซื้อสำเร็จ'};
-const ROLE_TH={other:'อื่น ๆ / ไม่ระบุ',sew:'ผ้า/ตัดเย็บ (ตัดใหม่)',print:'ค่าพิมพ์',buy:'ซื้อเสื้อสำเร็จ'};
+const ROLE_TH={other:'อื่น ๆ',sew:'ผ้า/ตัดเย็บ (ตัดใหม่)',print:'ค่าพิมพ์',buy:'ซื้อเสื้อสำเร็จ'};
 const SOC_SRC_TH={stock:'เสื้อสต๊อก',sew:'เสื้อตัดใหม่',buy:'เสื้อซื้อสำเร็จ',print:'ค่าพิมพ์',gen:'ทั้งใบ'};
 function soCalc(r){
   if(!pcOn()||!PCD)return null;
@@ -3080,8 +3080,9 @@ function soCalc(r){
       if(it.unit==null){M.print.add('ไม่มีต้นทุน fixed ค่าพิมพ์: '+(l.t==='EMB'?F.printMissing.EMB:l.t?F.printMissing.OTHER:'ไม่รู้เทคนิคพิมพ์'));continue}
       print+=it.amt;if(l.p==null&&ov.pos==null)as.add('ไม่รู้จำนวนตำแหน่งพิมพ์ ใช้ 1')}
     if(!inH&&print&&!A.P)as.add('ไม่มีงานบนบอร์ด → ถือว่าพิมพ์ในบ้าน ใช้ค่าพิมพ์ fixed')}
-  else if(printed&&!(bills>0))M.print.add('ค่าพิมพ์ (สกรีนนอก): ยังไม่มีบิลผูก SO นี้');
-  else if(printed&&!(roles.print>0))as.add('ค่าพิมพ์คิดจากบิล (สกรีนนอก) · ยังไม่ได้ระบุว่าบิลไหนเป็นค่าพิมพ์');
+  // บทบาทบิลมาจากหมวดร้านแล้ว (18 ธ.ค.) → ค่าพิมพ์จากบิลแต่ไม่มีบิลร้านพิมพ์ = ยังไม่ครบ (ทีมกด "ยืนยันว่าครบ" ได้ถ้าพิมพ์รวมในบิลร้านอื่น)
+  else if(printed&&!(roles.print>0))M.print.add(bills>0?'ค่าพิมพ์ (สกรีนนอก): ยังไม่มีบิลจากร้านพิมพ์ผูก SO นี้':'ค่าพิมพ์ (สกรีนนอก): ยังไม่มีบิลผูก SO นี้');
+  if(pmode==='fixed'&&print>0&&roles.print>0)as.add('คิดค่าพิมพ์ fixed แต่มีบิลค่าพิมพ์ (ตามหมวดร้าน) ผูก SO นี้ด้วย → อาจนับซ้ำ · ถ้าสกรีนนอก เปลี่ยนเป็น "จากบิลค่าพิมพ์" ในข้อ 2 หรือติ๊กบิลนั้นออก');
   if(hist)as.add(`มี ${hist} แถวจากชีตย้อนหลัง (ก่อนบอทเริ่ม 15 ธ.ค.) ใช้ยอดตามชีต · ชีตรอจ่ายเป็นยอดรวม VAT`);
   if((r.nonTee||!lines.some(l=>l.tee))&&nb)as.add('ใบนี้ไม่มีเสื้อยืด (หมวก/กระเป๋า/อื่น ๆ) · ต้นทุน = บิลที่ผูกเท่านั้น');
   // ความครบแยกตามที่มา: ตัดใหม่ = บิลที่ไม่ใช่ค่าพิมพ์/ซื้อสำเร็จ ÷ ตัวตัดใหม่ ต้องไม่ต่ำกว่าต้นทุนเสื้อต่ำสุด · ซื้อสำเร็จ = ต้องมีบิลบทบาทซื้อสำเร็จ
@@ -3251,6 +3252,16 @@ function soCostRender(){
       :`<div class="pcNone">ค่าพิมพ์ = บิลที่ระบุบทบาท "ค่าพิมพ์" ในข้อ 3 · ตอนนี้ ${pcM(k.roles.print||0)}</div>`}`;
   // 3) บิล / ชีต / กรอกเอง · ติ๊กเข้า-ออก + บทบาท
   const roleSel=x=>`<select class="socRole" data-brole="${esc(x.ref)}"${x.inc?'':' disabled'}>${Object.entries(ROLE_TH).map(([v,t])=>`<option value="${v}"${x.role===v?' selected':''}>${t}</option>`).join('')}</select>`;
+  // บทบาทบิลจากใบขอจ่าย/ชีต = ตามหมวดของร้าน (เพชร 18 ธ.ค. "ให้ซัพกำหนดไปเลยว่าซัพเจ้าไหนทำอะไร") · แก้เฉพาะบิลได้ · ร้านไม่มีหมวด = กำหนดครั้งเดียวที่รายชื่อร้าน
+  const ST=Object.fromEntries(((d&&d.supTypes)||[]).map(t=>[t.k,t]));
+  const roleCell=x=>{if(!x.ref)return '';
+    if(SOC.open==='R'+x.ref)return `${roleSel(x)}<br><button class="btn2 socMini" data-bclose="1">ยกเลิก</button>`;
+    if(!d.supTypes)return roleSel(x);   // บอทรุ่นเก่า
+    const s=x.sup,auto=x.roleAuto||x.role,asrc=x.roleAutoSrc||x.roleSrc;
+    const why=asrc==='sup'?'ร้าน = '+esc((ST[s.type]||{}).th||s.type):asrc==='item'?'เดาจากรายการ: '+esc((ST[x.itype]||{}).th||''):'';
+    const need=!s?'<small class="pcMu">ไม่มีชื่อร้าน</small>':!s.type?`<a href="#" class="socSupGo" data-supgo="${esc(s.name)}">ร้านนี้ยังไม่มีหมวด · กำหนดที่รายชื่อร้าน ›</a>`:s.type==='mixed'?'<small>ร้านนี้ซื้อหลายอย่าง → เลือกต่อบิล</small>':s.type==='notdirect'?'<small>ไม่ใช่ซัพตรง (ฝั่ง Giftwise) · นับตามรายการ</small>':'';
+    if(x.roleSrc==='bill')return `<b>${ROLE_TH[x.role]||x.role}</b><span class="edTag">แก้เฉพาะบิลนี้</span><br><small>ตามร้าน: ${ROLE_TH[auto]||auto}</small> <button class="btn2 socMini" data-bauto="${esc(x.ref)}">กลับตามร้าน</button>`;
+    return `<b>${ROLE_TH[x.role]||x.role}</b>${why?'<br><small>'+why+'</small>':''}${need?'<br>'+need:''}<br><button class="btn2 socMini" data-bopen="${esc(x.ref)}"${x.inc?'':' disabled'}>เปลี่ยนเฉพาะบิลนี้</button>`};
   const tick=x=>`<input type="checkbox" data-binc="${esc(x.ref)}"${x.inc?' checked':''} aria-label="นับบิลนี้">`;
   let billsH='';
   if(!d)billsH=`<h3 class="pcH" style="margin-top:18px">3 · บิลที่ผูก SO นี้</h3>${SOC.err?`<div class="pcErr"><b>โหลดบิลไม่ได้</b> ${esc(SOC.err)} <button class="btn2" id="socRe">ลองใหม่</button></div>`:'<div class="pcCard"><span class="pcSk" style="width:60%"></span></div>'}`;
@@ -3258,14 +3269,14 @@ function soCostRender(){
     const cat=Object.fromEntries(d.cats.map(x=>[x.k,x.th]));
     const rows=[...d.tied.map(x=>`<tr class="${x.inc===false?'socOff':''}"><td>${x.ref?tick(x):''}</td><td class="socGo" data-pcgo="${x.id}" title="กดเพื่อดูใบ #${x.id} ในแท็บต้นทุนจัดซื้อ">${pcT(x.at)}<br><b>${esc(x.supplier||'—')}</b>${x.item?'<br><small>'+esc(x.item)+'</small>':''}</td>
         <td>${esc(x.jobs||'')}${x.po?'<br><small>'+esc(x.po)+'</small>':''}</td><td><small>${esc(SOC_BASIS[x.basis]||x.basis)}${x.shared?' · ส่วนของ SO นี้':''}${x.jrows?'<br>แบ่งตามเลขงาน: '+x.jrows.map(j=>esc(j.job)+' '+pcM(j.amount)).join(' · '):''}<br>ใบ #${x.id}${x.bills?' · บิล '+x.bills:''}</small></td>
-        <td>${x.ref?roleSel(x):''}${by('B:'+x.ref)?'<br>'+by('B:'+x.ref):''}</td><td class="n">${pcM(x.amount)}</td></tr>`),
+        <td>${x.ref?roleCell(x):''}${by('B:'+x.ref)?'<br>'+by('B:'+x.ref):''}</td><td class="n">${pcM(x.amount)}</td></tr>`),
       ...d.sheet.map(s=>`<tr class="${s.inc===false?'socOff':''}"><td>${s.amount!=null&&!s.shared&&s.ref?tick(s):''}</td><td>${esc(s.date||'')}<br><b>${esc(s.supplier||'—')}</b>${s.item?'<br><small>'+esc(s.item)+'</small>':''}</td><td>${esc(s.jobs||'')}${s.po?'<br><small>'+esc(s.po)+'</small>':''}</td>
         <td><small>${s.hist?`ชีตย้อนหลัง (ก่อนบอทเริ่ม 15 ธ.ค.)${s.via==='map'?' · ผูกด้วยเลขงาน→SO':''}`:'ชีตรอจ่าย (ไม่เจอในแชท)'}${s.shared?' · <b>หลาย SO ยังไม่นับ</b>':''}</small></td>
-        <td>${s.amount!=null&&!s.shared&&s.ref?roleSel(s):''}${s.ref&&by('B:'+s.ref)?'<br>'+by('B:'+s.ref):''}</td><td class="n">${s.amount==null?'—':pcM(s.amount)}</td></tr>`),
+        <td>${s.amount!=null&&!s.shared&&s.ref?roleCell(s):''}${s.ref&&by('B:'+s.ref)?'<br>'+by('B:'+s.ref):''}</td><td class="n">${s.amount==null?'—':pcM(s.amount)}</td></tr>`),
       ...d.wait.map(x=>`<tr class="socGo" data-pcgo="${x.id}"><td></td><td>${pcT(x.at)}<br><b>${esc(x.supplier||'—')}</b></td><td>${esc(x.jobs||'')}</td><td><span class="pcPill warn">รอแบ่ง/เลือกยอด</span><br><small>ใบ #${x.id} · กดไปแบ่ง</small></td><td></td><td class="n pcMu">ยังไม่นับ</td></tr>`)];
     const tiedIn=Math.round(([...d.tied,...d.sheet].filter(x=>x.inc!==false&&x.amount!=null&&!x.shared).reduce((a,x)=>a+(+x.amount||0),0))*100)/100;
     billsH=`<h3 class="pcH" style="margin-top:18px">3 · บิลจากใบขอจ่ายในกลุ่ม LINE / ชีต <span class="pcN">${rows.length}</span></h3>
-      <p class="pcSub">ติ๊กออก = ไม่นับใน SO นี้ (เช่น บิลหมวก/ค่าส่งที่ไม่เกี่ยวกับเสื้อ) · บทบาท = บอกว่าบิลเป็นของส่วนไหน ใช้เช็กความครบแยกตามที่มา · แก้ SO/แบ่ง/ยอด ที่แท็บต้นทุนจัดซื้อ (กดชื่อร้าน)</p>
+      <p class="pcSub">ติ๊กออก = ไม่นับใน SO นี้ (เช่น บิลหมวก/ค่าส่งที่ไม่เกี่ยวกับเสื้อ) · บทบาท = ตามหมวดของร้าน (ผ้า/เย็บ → ตัดใหม่ · สกรีน/DTF/ปัก → ค่าพิมพ์ · เสื้อสำเร็จ → ซื้อสำเร็จ) แก้หมวดร้านที่ <a href="#" data-supgo="">รายชื่อร้าน → หมวด</a> · แก้เฉพาะบิลได้ · แก้ SO/แบ่ง/ยอด ที่แท็บต้นทุนจัดซื้อ (กดชื่อร้าน)</p>
       ${rows.length?`<div class="socScroll"><table class="pcTbl"><thead><tr><th>นับ</th><th>วันที่ / ร้าน</th><th>เลขงาน / PO</th><th>ที่มา</th><th>บทบาท</th><th class="n">ยอด</th></tr></thead><tbody>${rows.join('')}
         <tr class="socTot"><td></td><td colspan="4">นับแล้ว</td><td class="n"><b>${pcM(tiedIn)}</b></td></tr></tbody></table></div>`:'<div class="pcNone">ยังไม่มีใบขอจ่ายที่ผูก SO นี้</div>'}`}
   // 4) ทีมกรอกเอง (เพิ่ม/แก้/ลบ เหมือนเดิม + ติ๊ก/บทบาท)
@@ -3289,7 +3300,7 @@ function soCostRender(){
       ${man?`<div class="socScroll"><table class="pcTbl"><thead><tr><th>นับ</th><th>หมวด / รายการ</th><th>ร้าน</th><th class="n">จำนวน × ราคา</th><th>บทบาท</th><th>บันทึกโดย</th><th></th></tr></thead><tbody>${man}</tbody></table></div>`:''}${form}`}
   // 5) ความครบแยกตามที่มา
   const srcs=[k.mix.stock?'stock':'',k.mix.sew?'sew':'',k.mix.buy?'buy':'',k.printed?'print':''].filter(Boolean);
-  const okTxt={stock:'มีราคา fixed ครบทุกบรรทัด',sew:`บิลตัดใหม่ ${pcM(k.sewPool)} ÷ ${k.mix.sew.toLocaleString()} ตัว`,buy:`บิลซื้อสำเร็จ ${pcM(k.roles.buy||0)}`,print:k.pmode==='fixed'?'มีอัตรา fixed ครบ':(k.roles.print>0?`บิลค่าพิมพ์ ${pcM(k.roles.print)}`:'มีบิลผูกแล้ว แต่ยังไม่ระบุว่าบิลไหนเป็นค่าพิมพ์ (ตั้งบทบาทในข้อ 3)')};
+  const okTxt={stock:'มีราคา fixed ครบทุกบรรทัด',sew:`บิลตัดใหม่ ${pcM(k.sewPool)} ÷ ${k.mix.sew.toLocaleString()} ตัว`,buy:`บิลซื้อสำเร็จ ${pcM(k.roles.buy||0)}`,print:k.pmode==='fixed'?'มีอัตรา fixed ครบ':(k.roles.print>0?`บิลค่าพิมพ์ ${pcM(k.roles.print)}`:'ยังไม่มีบิลจากร้านพิมพ์')};
   const compH=srcs.length?`<h3 class="pcH" style="margin-top:18px">5 · ความครบแยกตามที่มา</h3>
     <div class="socScroll"><table class="pcTbl"><tbody>${srcs.map(x=>{const m=[...k.M[x]],ok=!!(A['C:'+x]&&A['C:'+x].ok);
       return `<tr><td><b>${SOC_SRC_TH[x]}</b><br><small>${x==='print'?k.printed.toLocaleString():k.mix[x].toLocaleString()} ตัว</small></td><td>${m.length?(ok?'<span class="pcPill info">ทีมยืนยันว่าครบ</span><br><small>'+m.map(esc).join('<br>')+'</small>':'<span class="cMiss" style="margin:0">⚠ '+m.map(esc).join('<br>⚠ ')+'</span>'):'✓ '+esc(okTxt[x])}</td>
@@ -3301,7 +3312,7 @@ function soCostRender(){
   $$('#soBox [data-linc]').forEach(cb=>cb.onchange=()=>{const l=k.lines.find(x=>x.i===+cb.dataset.linc),a=A['L:'+l.i]||{},def=!!SOC_DEF_INC(l);
     const v={n:l.n||'',...(a.parts&&!l.stale?{parts:a.parts}:{})};if(cb.checked!==def)v.inc=cb.checked?1:0;socSave('L:'+l.i,v.inc==null&&!v.parts?null:v)});
   $$('#soBox [data-lsplit]').forEach(b=>b.onclick=()=>{const l=k.lines.find(x=>x.i===+b.dataset.lsplit);SOC.open='L'+l.i;SOC.parts=l.parts.map(p=>({...p}));soCostRender()});
-  if(SOC.open){const l=k.lines.find(x=>'L'+x.i===SOC.open);
+  if(SOC.open&&SOC.open[0]==='L'){const l=k.lines.find(x=>'L'+x.i===SOC.open);
     const ps=()=>{const s=SOC.parts.reduce((a,p)=>a+(+p.q||0),0),e=$('#psSum');if(e)e.innerHTML=`รวม <b>${s.toLocaleString()}</b> / ${(l.q||0).toLocaleString()} ตัวในใบ${s!==(l.q||0)?' <span class="cMiss">ไม่เท่ากัน</span>':''}`};
     $$('#soBox [data-ps]').forEach(s=>s.onchange=()=>{SOC.parts[+s.dataset.ps].src=s.value});
     $$('#soBox [data-pq]').forEach(s=>s.oninput=()=>{SOC.parts[+s.dataset.pq].q=s.value.replace(/[^\d]/g,'');ps()});
@@ -3324,7 +3335,11 @@ function soCostRender(){
   const pr=$('#pmReset');if(pr)pr.onclick=()=>socSave('P',null);
   // บิล
   $$('#soBox [data-binc]').forEach(cb=>cb.onchange=()=>{const key='B:'+cb.dataset.binc,a=A[key]||{};const v={...a};if(cb.checked)delete v.inc;else v.inc=0;socSave(key,Object.keys(v).length?v:null)});
-  $$('#soBox [data-brole]').forEach(s=>s.onchange=()=>{const key='B:'+s.dataset.brole,a=A[key]||{};const v={...a,role:s.value};socSave(key,v)});
+  $$('#soBox [data-brole]').forEach(s=>s.onchange=()=>{const key='B:'+s.dataset.brole,a=A[key]||{};const v={...a,role:s.value};SOC.open='';socSave(key,v)});
+  $$('#soBox [data-bopen]').forEach(b=>b.onclick=()=>{SOC.open='R'+b.dataset.bopen;soCostRender()});
+  $$('#soBox [data-bclose]').forEach(b=>b.onclick=()=>{SOC.open='';soCostRender()});
+  $$('#soBox [data-bauto]').forEach(b=>b.onclick=()=>{const key='B:'+b.dataset.bauto,v={...(A[key]||{})};delete v.role;socSave(key,Object.keys(v).length?v:null)});
+  $$('#soBox [data-supgo]').forEach(a=>a.onclick=e=>{e.preventDefault();supGo(a.dataset.supgo)});
   $$('#soBox [data-cok]').forEach(cb=>cb.onchange=()=>socSave('C:'+cb.dataset.cok,cb.checked?{ok:1}:null));
   $$('#soBox [data-pcgo]').forEach(r=>r.onclick=()=>{soCostClose();setTimeout(()=>pcGo(+r.dataset.pcgo),50)});
   if(!d)return;
@@ -3347,6 +3362,51 @@ function soCostRender(){
     const r=await pcPost('/p/so-line',b);$('#sfSave').disabled=false;
     if(!r.ok)return msg('err',r.error||'บันทึกไม่ได้');
     SOC.edit=null;await Promise.all([soCostLoad(true),pcLoad(true)]);soCostRender();msg('ok','บันทึกแล้ว '+pcM(r.amount))}}
+
+// ---------------------------------------------------------------- ร้าน → หมวด (เพชร ผ่าน GA 18 ธ.ค. 69) · แท็บในต้นทุนจัดซื้อ
+// หมวดของร้านกำหนดบทบาทบิลทุกใบของร้านนั้น · ร้านใหม่/ไม่รู้จัก ขึ้นบนสุดให้กำหนดครั้งเดียว · ไม่มียอดเงินในแท็บนี้
+var SUPV={q:'',busy:0,err:''};
+function supTeamSet(){const L=[OV.d&&OV.d.allOrders,OV.d&&OV.d.otherSos,SOC_ALL&&SOC_ALL.allOrders,SOC_ALL&&SOC_ALL.otherSos].filter(Boolean);
+  return L.length?new Set(L.flatMap(a=>a.map(x=>x.so))):null}
+async function supTeamLoad(){if(SUPV.busy||supTeamSet())return;SUPV.busy=1;
+  try{const d=await (await fetch(`${SALES_API}?all=1&who=all`)).json();if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');SOC_ALL=d;SUPV.err=''}
+  catch(e){SUPV.err='ดึงรายชื่อ SO ของทีมไม่ได้ · แสดงทุกร้านรวมกัน'}
+  SUPV.busy=0;if(view==='pc'&&pcTab==='sup')renderPC()}
+function supRows(){const S=PCD&&PCD.sup;if(!S)return null;const T=supTeamSet();
+  return S.list.map(x=>({...x,team:T?(x.sos||[]).filter(so=>T.has(so)).length:(x.nso||0)}))}
+function supTabN(){const L=supRows();return L?L.filter(x=>!x.type&&x.team>0).length:0}
+function supGo(name){if($('#soPg').classList.contains('on'))soCostClose();SUPV.q=name||'';view='pc';$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v==='pc'));pcTab='sup';render();scrollTo(0,0)}
+function supTabHtml(){
+  const S=PCD.sup;if(!S)return '<div class="pcErr">บอทจัดซื้อยังไม่รองรับรายชื่อร้าน → หมวด (รออัปเดตบอท)</div>';
+  if(!supTeamSet()&&!SUPV.err)supTeamLoad();
+  const TH=Object.fromEntries(S.types.map(t=>[t.k,t])),q=SUPV.q.trim().toLowerCase();
+  const L=supRows().filter(x=>!q||[x.name,...(x.names||[]),...(x.alias||[])].some(n=>String(n).toLowerCase().includes(q)));
+  const sel=x=>`<select class="socRole" data-supt="${esc(x.name)}"><option value="">— ยังไม่เลือก —</option>${S.types.map(t=>`<option value="${t.k}"${x.type===t.k?' selected':''}>${esc(t.th)}</option>`).join('')}</select>`;
+  const bucket=x=>{const t=TH[x.type];return !x.type?'<span class="pcPill warn">นับเป็นอื่น ๆ</span>':t&&t.role?esc(ROLE_TH[t.role]||t.role):x.type==='notdirect'?'<small>ตามรายการในบิล (เดาไม่ได้ = อื่น ๆ)</small>':'<small>เลือกต่อบิล (ค่าเริ่มเดาจากรายการ)</small>'};
+  const src=x=>x.src==='team'?`<small>ทีมกำหนด${x.by?' · '+esc(x.by)+' · '+pcT(x.at):''}</small> <button class="btn2 socMini" data-supreset="${esc(x.name)}">กลับค่าตั้งต้น</button>`:x.src==='seed'?'<small class="pcMu">ตั้งต้นจากบิลเดิม</small>':'<small class="pcMu">ร้านใหม่</small>';
+  const seen=x=>{const o=(x.names||[]).filter(n=>n!==x.name);return o.length?`<br><small class="pcMu">ชื่อในบิล: ${o.slice(0,4).map(esc).join(' · ')}</small>`:''};
+  const row=x=>`<tr><td><b>${esc(x.name)}</b>${x.note?'<br><small>'+esc(x.note)+'</small>':''}${seen(x)}</td><td>${sel(x)}</td><td>${bucket(x)}</td><td class="n">${x.team?x.team.toLocaleString():'—'}</td><td>${src(x)}</td></tr>`;
+  const tbl=a=>`<div class="socScroll"><table class="pcTbl"><thead><tr><th>ร้าน</th><th>หมวด</th><th>บิลนับเป็น</th><th class="n">SO ทีม</th><th>ที่มา</th></tr></thead><tbody>${a.map(row).join('')}</tbody></table></div>`;
+  const by=(a,b)=>b.team-a.team||b.n-a.n||String(a.name).localeCompare(b.name,'th');
+  const un=L.filter(x=>!x.type&&x.team>0).sort(by),mix=L.filter(x=>x.type==='mixed').sort(by),nd=L.filter(x=>x.type==='notdirect').sort(by);
+  const set=L.filter(x=>x.type&&x.type!=='mixed'&&x.type!=='notdirect').sort((a,b)=>S.types.findIndex(t=>t.k===a.type)-S.types.findIndex(t=>t.k===b.type)||by(a,b));
+  const rest=L.filter(x=>!x.type&&!x.team).sort(by);
+  const sec=(t,sub,a,open)=>`<section class="pcSec"><h3 class="pcH">${t} <span class="pcN">${a.length}</span></h3><p class="pcSub">${sub}</p>${a.length?tbl(a):'<div class="pcNone">ไม่มี</div>'}</section>`;
+  return `<div class="pcSoRow" style="margin-top:10px"><input class="pcSoIn" id="supQ" placeholder="ค้นชื่อร้าน" autocomplete="off" value="${esc(SUPV.q)}" aria-label="ค้นชื่อร้าน">${SUPV.q?'<button class="btn2" id="supQx">ล้าง</button>':''}</div>
+    ${SUPV.busy?'<p class="pcSub">กำลังโหลดรายชื่อ SO ของทีม…</p>':SUPV.err?`<p class="pcSub">${esc(SUPV.err)}</p>`:''}
+    <p class="pcSub">หมวดของร้านกำหนดว่าบิลทุกใบของร้านนั้นนับเป็นส่วนไหนในหน้าต้นทุน SO (ผ้า/ตัดเย็บ/อุปกรณ์ → ตัดใหม่ · สกรีน/DTF/DTG/ปัก → ค่าพิมพ์ · เสื้อสำเร็จ → ซื้อสำเร็จ · สินค้าอื่น/ค่าส่ง → อื่น ๆ) · ยอดรวมของ SO ไม่เปลี่ยน · บิลไหนไม่ตรงหมวดร้าน แก้เฉพาะบิลนั้นในหน้าต้นทุน SO</p>
+    ${sec('ยังไม่มีหมวด (มีบิลบน SO ทีม)','กำหนดครั้งเดียว บิลทุกใบของร้านนี้เปลี่ยนตาม',un)}
+    ${mix.length?sec('ซื้อหลายอย่าง → เลือกต่อบิล','เช่น Shopee · บิลของร้านเหล่านี้เดาจากรายการ ถ้าเดาไม่ได้ = อื่น ๆ',mix):''}
+    ${sec('มีหมวดแล้ว','เรียงตามหมวด',set)}
+    ${nd.length?`<details class="socLog"><summary>ไม่ใช่ซัพตรง (ฝั่ง Giftwise) (${nd.length}) · ไม่ต้องกำหนดหมวด บิลยังนับในต้นทุน SO ตามรายการ</summary>${tbl(nd)}</details>`:''}
+    ${rest.length?`<details class="socLog"><summary>ร้านอื่นที่ยังไม่มีหมวด แต่ไม่มีบิลบน SO ทีม (${rest.length})</summary>${tbl(rest)}</details>`:''}`}
+function wireSup(){
+  const q=$('#supQ');if(q){q.oninput=()=>{SUPV.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{renderPC();const n=$('#supQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},300)}}
+  const qx=$('#supQx');if(qx)qx.onclick=()=>{SUPV.q='';renderPC()};
+  const put=async(name,type)=>{const r=await pcPost('/p/sup-type',{name,type});if(!r.ok){toast(r.error||'บันทึกไม่ได้');return renderPC()}
+    toast(type==null?'กลับค่าตั้งต้น '+name:'บันทึกหมวด '+name+' แล้ว · บิลทุกใบของร้านนี้เปลี่ยนตาม');await pcLoad(true);renderPC()};
+  $$('#pcWrap [data-supt]').forEach(s=>s.onchange=()=>put(s.dataset.supt,s.value));
+  $$('#pcWrap [data-supreset]').forEach(b=>b.onclick=()=>put(b.dataset.supreset,null))}
 function pcCount(){if(!PCD)return 0;return new Set([...PCD.open,...PCD.mismatch,...PCD.needSplit,...PCD.needJobs]).size+PCD.loose.length}
 function pcBadge(){const b=$('#nPc');if(!b)return;const n=pcCount();b.textContent=n;b.className='badge'+(n?'':' zero')}
 function pcGo(id){view='pc';$$('.tabs [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v==='pc'));
@@ -3467,12 +3527,13 @@ function renderPC(){
   const act=`<span class="pcWho">คนบันทึก <b>${esc(c.team?(cfg.who||'ยังไม่เลือก'):c.name)}</b></span><button class="btn2" id="pcRe">โหลดใหม่</button>`;
   const head=title('อัปเดต '+pcHM(PCD.at)+' · มีต้นทุน เฉพาะทีมจัดซื้อกับเพชร',act)+(PCERR?`<div class="pcErr"><b>โหลดรอบล่าสุดไม่ได้</b> ${esc(PCERR)} · ที่เห็นคือข้อมูลเมื่อ ${pcHM(PCD.at)}</div>`:'');
   const nOpen=new Set([...PCD.mismatch,...PCD.needJobs,...PCD.needSplit,...PCD.open]).size;
-  const tabs=[['open','ค้างผูก',nOpen],['loose','รูปไม่มีใบ',PCD.loose.length],['done','ผูกแล้วล่าสุด',PCD.done.length],['sheet','อยู่ในชีตแต่ไม่เจอในแชท',PCD.sheetOnly.length]];
+  const tabs=[['open','ค้างผูก',nOpen],['loose','รูปไม่มีใบ',PCD.loose.length],['done','ผูกแล้วล่าสุด',PCD.done.length],['sheet','อยู่ในชีตแต่ไม่เจอในแชท',PCD.sheetOnly.length],['sup','ร้าน → หมวด',PCD.sup?supTabN():'']];
   const nav=`<div class="pcTabs" role="tablist">${tabs.map(([k,l,n])=>`<button type="button" role="tab" data-pct="${k}" class="${pcTab===k?'on':''}" aria-selected="${pcTab===k}">${l}<span class="pcN">${n}</span></button>`).join('')}</div>`;
   const sec=(t,sub,n,body)=>`<section class="pcSec"><h3 class="pcH">${t} <span class="pcN">${n}</span></h3><p class="pcSub">${sub}</p>${n?body:'<div class="pcNone">ไม่มีรายการ</div>'}</section>`;
   let body;
   if(pcTab==='loose')body=sec('รูปบิลที่ยังไม่มีใบ','ห่างจากใบขอจ่ายเกิน 15 นาที ใกล้สองใบเท่ากัน หรือไม่มีข้อความใบขอจ่าย',PCD.loose.length,PCD.loose.map(pcLoose).join(''));
   else if(pcTab==='done')body=sec('ผูกแล้วล่าสุด','ใบที่บอทหรือทีมผูกแล้ว (ล่าสุดก่อน) · แก้ได้ ระบบบันทึกชื่อคนแก้',PCD.done.length,L(PCD.done).map(pcDone).join(''));
+  else if(pcTab==='sup')body=supTabHtml();
   else if(pcTab==='sheet')body=sec('อยู่ในชีตรอจ่ายแต่ไม่เจอในแชท','แถว PO/PR ในชีตรอจ่ายที่ไม่มีใบขอจ่ายในกลุ่ม LINE (อ่านอย่างเดียว · ชีตอัปเดตวันละครั้ง'+(PCD.sheetAt?' ล่าสุด '+pcT(PCD.sheetAt):'')+')',PCD.sheetOnly.length,pcSheet(PCD.sheetOnly));
   else body=(!PCD.reqs.length&&!PCD.loose.length?`<div class="pcEmpty" style="margin-top:14px"><h3>ยังไม่มีบิล</h3><p>เมื่อทีมส่งใบขอจ่ายกับรูปบิลในกลุ่ม LINE จัดซื้อ บิลจะขึ้นที่นี่และบนการ์ดงานในหน้า Running</p></div>`:'')
     +sec('ยอดบิลไม่ตรงชีต','ดูรูปบิลแล้วเลือกยอดที่ถูก ใบนี้ถึงจะนับเป็นต้นทุน',PCD.mismatch.length,L(PCD.mismatch).map(pcMis).join(''))
@@ -3483,7 +3544,7 @@ function renderPC(){
   W.innerHTML=head+nav+body;
   $$('#pcWrap [data-pct]').forEach(b=>b.onclick=()=>{pcTab=b.dataset.pct;renderPC()});
   $$('#pcWrap [data-pcto]').forEach(a=>a.onclick=e=>{e.preventDefault();pcTab=a.dataset.pcto;renderPC();window.scrollTo(0,0)});
-  wirePC()}
+  wirePC();if(pcTab==='sup')wireSup()}
 async function pcPost(path,body){
   const c=pcCfg();
   if(!c)return {ok:false,error:'ยังต่อบอทจัดซื้อไม่ได้'};
