@@ -2503,16 +2503,18 @@ const ovAdd=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()
 const ovMon=s=>{const d=new Date(String(s).slice(0,10)+'T00:00:00Z');return ovAdd(String(s).slice(0,10),-((d.getUTCDay()+6)%7))};
 const ovD=s=>{const[,m,d]=String(s).split('-');return m?+d+' '+OV_TM[+m-1]:''};
 const ovPLab=k=>OV.per==='m'?(([y,m])=>OV_TM[+m-1]+' '+(+y+543))(k.split('-')):ovD(k)+' – '+ovD(ovAdd(k,6));
+// ภาพรวมต้นทุน + ตัวนับเช็คมือ = ทุก SO ของทีมเสมอ ไม่ผูกกับตัวเลือก "ดูยอดของใคร" ของ KPI (จัดซื้อทุกคนเห็น/แก้ได้ทุกงาน · เพชร ผ่าน GA 21 ธ.ค. 69)
+const OV_WHO='all';
 function ovShow(){if(SHARE_LINK||!pcOn()||!PCD)return;ovRender();
-  if(!OV.busy&&(OV.key!==wkWho||(!OV.d&&!OV.err)||Date.now()-OV.at>(OV.err?60e3:10*60e3)))ovLoad()}
-async function ovLoad(){if(SHARE_LINK||!pcOn())return;OV.busy=true;const key=wkWho;
+  if(!OV.busy&&(OV.key!==OV_WHO||(!OV.d&&!OV.err)||Date.now()-OV.at>(OV.err?60e3:10*60e3)))ovLoad()}
+async function ovLoad(){if(SHARE_LINK||!pcOn())return;OV.busy=true;const key=OV_WHO;
   try{const d=await (await fetch(`${SALES_API}?all=1&who=${encodeURIComponent(key)}`)).json();
     if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');
     let ms=null;try{ms=await moShirt(d.otherSos)}catch(e){ms=null}
     d.moShirt=ms;OV.d=d;OV.err=''}
   catch(e){OV.err=/fetch/i.test(String(e.message||e))?'เน็ตหลุดหรือบอทยอดขายไม่ตอบ':String(e.message||e)}
   OV.key=key;OV.at=Date.now();OV.busy=false;
-  if(key!==wkWho)return ovShow();ovRender()}
+  if(key!==OV_WHO)return ovShow();ovRender()}
 function ovItems(){const d=OV.d,out=[];
   for(const r of d.allOrders||[])out.push({g:'mm',date:r.date||'',so:r.so,name:r.customer||r.so,qty:r.qty,
     sub:`${r.so} · ${pcs(r.qty)} · ${r.type==='sew'?'ตัดใหม่':'สต๊อก'}${r.pic?' · '+r.pic:''}`,val:r.soValue||0,k:soCalc(r),r});
@@ -2540,8 +2542,8 @@ const ovK=t=>{const pct=t.cv>0?t.cc/t.cv*100:null;return {pct,total:t.cc,cls:pct
 const ovFull=t=>{if(!(t.fv>0))return '';const p=t.fc/t.fv*100;return `<small style="color:var(--ink-3)">เฉพาะที่ครบ <span class="cPct ${p>CP_R?'r':p>CP_Y?'y':'g'}" style="font-size:10.5px;padding:1px 5px">${Math.round(p)}%</span></small>`};
 function ovRender(){
   const w=$('#ovWrap');if(!w)return;
-  const hd=`<div class="wkSec" style="margin-top:0">📊 ภาพรวมต้นทุนย้อนหลัง · ทีม MerchMaker + งานเสื้อใต้ SO Giftwise${wkWho!=='all'?' · '+esc(wkWho):''}</div>`;
-  if(!OV.d||OV.key!==wkWho){w.innerHTML=`<div class="supbox" style="padding:12px 14px">${hd}<div style="color:${OV.err&&OV.key===wkWho?'var(--crit-ink)':'var(--ink-3)'};padding:14px 0">${OV.err&&OV.key===wkWho?'ดึงออเดอร์ย้อนหลังไม่ได้: '+esc(OV.err)+' (ลองใหม่อัตโนมัติใน 1 นาที)':'กำลังโหลดออเดอร์ทุกใบย้อนหลัง…'}</div></div>`;return}
+  const hd=`<div class="wkSec" style="margin-top:0">📊 ภาพรวมต้นทุนย้อนหลัง · ทีม MerchMaker + งานเสื้อใต้ SO Giftwise · ทุก SO ทุก PIC</div>`;
+  if(!OV.d||OV.key!==OV_WHO){w.innerHTML=`<div class="supbox" style="padding:12px 14px">${hd}<div style="color:${OV.err&&OV.key===OV_WHO?'var(--crit-ink)':'var(--ink-3)'};padding:14px 0">${OV.err&&OV.key===OV_WHO?'ดึงออเดอร์ย้อนหลังไม่ได้: '+esc(OV.err)+' (ลองใหม่อัตโนมัติใน 1 นาที)':'กำลังโหลดออเดอร์ทุกใบย้อนหลัง…'}</div></div>`;return}
   const items=ovItems().filter(it=>it.date),A=ovAgg(items);
   const pk=it=>OV.per==='m'?it.date.slice(0,7):ovMon(it.date);
   const byP=new Map();for(const it of items){const k=pk(it);if(!byP.has(k))byP.set(k,[]);byP.get(k).push(it)}
