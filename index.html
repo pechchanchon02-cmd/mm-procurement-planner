@@ -2444,7 +2444,7 @@ async function renderWeek(){
     </div>`})()}
     ${(d.otherJobs||[]).length?`<div class="supbox" style="padding:12px 14px">
       <div class="wkSec" style="margin-top:0">งานเสื้อของทีมใต้ SO Giftwise · รายเลขงาน (${d.otherJobs.length}) <small style="color:var(--ink-3);font-weight:400">เปิดงานสัปดาห์นี้ · ไม่นับในยอด/ต้นทุนรวมของทีม MerchMaker</small></div>
-      ${d.otherJobs.map(j=>{const k=gwCalc(j);return `<div class="wkRow${k?({r:' cR',y:' cY',g:' cG',n:''})[k.cls]:''}"><span><b>${esc(j.job)}</b> <small style="display:inline">${esc(j.so)}</small>${j.trackLabel?` <span class="fxTag" title="SO Giftwise ที่ทีมจัดซื้อติดตามด้วย (ไม่นับในยอด MerchMaker)">${esc(j.trackLabel)}</span>`:''}
+      ${d.otherJobs.map(j=>{const k=gwCalc(j);return `<div class="wkRow${k?({r:' cR',y:' cY',g:' cG',n:''})[k.cls]:''}"><span><b>${esc(j.job)}</b> <small style="display:inline">${esc(j.so)}</small>${gwTrk(j)}
         <small>${esc((j.name||'').slice(0,70))} · ${j.qty?pcs(j.qty):'ไม่รู้จำนวน'}${j.pic?' · '+esc(j.pic):''}${j.screen?' · สกรีน'+esc(j.screen):''}${j.stock?' · สต๊อก':''}</small>
         ${gwCostLine(k)}</span>
         <span style="display:flex;gap:6px;align-items:center">${gwChip(k)}${k?`<button class="btn2" data-gwv="${esc(j.job)}" title="ใส่/แก้ ราคาขายรวม (ก่อน VAT) ของเลขงานนี้ในการ์ดต้นทุน">${k.val?'แก้มูลค่างาน':'ใส่มูลค่างาน'}</button>`:''}</span></div>`}).join('')}
@@ -2495,7 +2495,7 @@ function ovItems(){const d=OV.d,out=[];
     out.push({g:'mo',date:o.date||'',so:o.so,name:o.customer||o.so,qty:0,sub:`${o.so} · ไม่มีเสื้อยืดในใบนี้`,val:o.soValue||0,k:soCalc(r),r})}
   for(const j of d.allJobs||[]){const k=gwCalc(j);
     out.push({g:'gw',date:j.opened||'',so:j.so,job:j.job,name:j.job+' · '+(j.customer||j.so),qty:j.qty||0,
-      sub:`${j.so}${j.trackLabel?' · ['+j.trackLabel+']':''} · ${(j.name||'').slice(0,60)}${j.qty?' · '+pcs(j.qty):''}${j.pic?' · '+j.pic:''}`,val:k?k.val:0,k,j})}
+      sub:`${j.so} · ${(j.name||'').slice(0,60)}${j.qty?' · '+pcs(j.qty):''}${j.pic?' · '+j.pic:''}`,val:k?k.val:0,k,j})}
   return out}
 // ไม่ครบ = มีรายการต้นทุนที่ยังขาด (ไม่นับ "ยังไม่มีมูลค่างาน" ของ Giftwise)
 const ovInc=k=>!!k&&k.miss.some(m=>!/มูลค่างาน/.test(m));
@@ -2557,7 +2557,7 @@ function ovList(items,pk){
   const gb=(g,lab)=>`<button class="btn2${OV.g===g?' on':''}" data-ovg="${g}">${lab}</button>`;
   const rowH=it=>{const k=it.k,so=it.g!=='gw';
     return `<div class="wkRow${so?' soClick':''}${k?rc[k.cls]:''}"${so?` role="button" tabindex="0" data-soc="${esc(it.so)}" data-qty="${+it.qty||0}" data-cust="${esc(it.r.customer||'')}" title="กดเพื่อเปิดหน้าต้นทุนของ ${esc(it.so)}"`:''}>
-      <span><b>${esc(it.name)}</b> <span class="pill muted" style="font-size:10.5px">${OV_G[it.g]}</span>
+      <span><b>${esc(it.name)}</b> <span class="pill muted" style="font-size:10.5px">${OV_G[it.g]}</span>${it.g==='gw'?gwTrk(it.j):''}
       <small>${esc(thDate(it.date))} · ${esc(it.sub)}</small>${so?soCostLine(it.r,k):gwCostLine(k)}${so?'<span class="soGo">หน้าต้นทุน ›</span>':''}</span>
       <span style="display:flex;gap:6px;align-items:center">${so?cpChip(k):gwChip(k)}${so?'':`<button class="btn2" data-gwv="${esc(it.job)}">${it.val?'แก้มูลค่างาน':'ใส่มูลค่างาน'}</button>`}<b>${it.val?bahtS(it.val):''}</b></span></div>`};
   box.innerHTML=`<div class="wkSec" style="margin-top:0">ทุกออเดอร์ย้อนหลัง${OV.sel?' · '+esc(ovPLab(OV.sel))+' <button class="btn2" id="ovClr" style="padding:2px 8px">ดูทุกช่วง</button>':''} (<span id="ovCnt"></span>)</div>
@@ -3107,6 +3107,8 @@ function soCostLine(r,k){
   const mis=k.miss.length||k.assume.length?`<span class="cMiss" title="${esc([...k.miss,...k.assume.map(a=>'สมมติ: '+a)].join('\n'))}">${k.miss.length?'⚠ ต้นทุนไม่ครบ':'ⓘ มีสมมติ'}</span>`:'';
   return `<span class="wkCost${k.total?'':' none'}" style="white-space:normal">ต้นทุน <b>${k.total?pcM(k.total):'—'}</b>${parts.length?' · '+parts.join(' · '):''}${k.val?` · มูลค่า${k.allIn?' SO':'ที่นับ'} ${bahtS(k.val)}`:''}${k.printed&&Object.values(k.mix).filter(Boolean).length>1?' · '+['stock','sew','buy'].filter(x=>k.mix[x]).map(x=>k.mix[x]+' '+SRC_TH[x]).join(' + '):''}</span>${mis}${wait}`}
 // งานเสื้อของทีมใต้ SO Giftwise: รายเลขงาน · ต้นทุน = บิลที่ผูกเลขงาน + fixed (สต๊อก/สกรีนใน) · ยังไม่มีมูลค่ารายงาน
+// ป้าย SO Giftwise ที่ติดตาม + ลิงก์ชีตติดตามของเข้า (เฉพาะลิงก์ Google Sheets)
+const gwTrk=j=>!j||!j.trackLabel?'':` <span class="fxTag" title="SO Giftwise ที่ทีมจัดซื้อติดตามด้วย (ไม่นับในยอด MerchMaker)">${esc(j.trackLabel)}</span>`+(/^https:\/\/docs\.google\.com\/spreadsheets\//.test(j.trackLink||'')?` <a href="${esc(j.trackLink)}" target="_blank" rel="noopener" style="font-size:11.5px" title="เปิดชีตติดตามของเข้า (ต้องมีสิทธิ์ในชีต)">ติดตามของเข้า ›</a>`:'');
 function gwCalc(j){
   if(!pcOn()||!PCD)return null;
   const F=PCD.fixed||{models:{},missing:{},print:{},printMissing:{},sizes:[],step:5};
