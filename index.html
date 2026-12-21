@@ -2568,7 +2568,7 @@ function ovRender(){
   if(OV.sel&&!byP.has(OV.sel))OV.sel='';
   const gc=(t,g)=>t.n?`${t.val?`<b>${bahtS(t.val)}</b>`:'<span style="color:var(--ink-3)">ไม่มีมูลค่า</span>'}<br><small style="color:var(--ink-3)">${t.n} ${g==='gw'?'งาน':'ใบ'}${t.tc?' · ต้นทุน '+bahtS(t.tc):''}${g==='gw'&&t.nv&&t.val?' · ไม่มีมูลค่า '+t.nv:''}</small>${t.cv?' '+cpChip(ovK(t)):''}${g==='mm'&&t.sv&&Math.round(t.sv)!==Math.round(t.val)?`<br><small style="color:var(--ink-3);font-size:10.5px" title="มูลค่า SO ทั้งใบ (รวมของอื่นในใบ เช่น หมวก/กระเป๋า/ค่าส่ง) ไว้ดูเฉย ๆ ไม่ใช้คิด % ไม่บวกเข้ายอด">ทั้งใบ ${bahtS(t.sv)}</small>`:''}`:'<span style="color:var(--ink-3)">—</span>';
   const row=(lab,a,key,cur,top)=>`<tr ${key?`data-ovsel="${esc(key)}" style="cursor:pointer${cur?';background:var(--accent-soft)':''}" title="กดเพื่อดูออเดอร์ของช่วงนี้ด้านล่าง"`:`style="${top?'border-top:2px solid var(--line-2);':''}border-bottom:2px solid var(--line-2);background:var(--surface-2)"`}>
-    <td><b>${lab}</b></td><td>${gc(a.mm,'mm')}</td><td>${gc(a.gw,'gw')}</td>
+    <td style="min-width:150px"><b>${lab}</b></td><td>${gc(a.mm,'mm')}</td><td>${gc(a.gw,'gw')}</td>
     <td><b>${bahtS(a.all.val)}</b><br><small style="color:var(--ink-3)">${a.all.n.toLocaleString()} ออเดอร์</small></td><td><b>${a.all.tc?bahtS(a.all.tc):'—'}</b></td>
     <td>${cpChip(ovK(a.all))}<br>${ovFull(a.all)}</td>
     <td><small>มีต้นทุน <b>${a.all.nc}</b>/${a.all.n}${a.all.inc?` · ไม่ครบ ${a.all.inc}`:''}${a.all.red?` · <b style="color:var(--crit-ink)">แดง ${a.all.red}</b>`:''}</small></td>
@@ -4171,7 +4171,7 @@ boot();
 
 /* ============ เวอร์ชันหน้า (GA 21 ธ.ค. 69: เพชรเห็นหน้าเก่าค้าง) ============
    ทุก 5 นาที + ตอนกลับมาที่แท็บ: โหลดหน้านี้ใหม่แบบไม่ใช้แคช เทียบ BUILD · ไม่ตรง = ขึ้นแถบให้กดรีเฟรช (ไม่รีเฟรชเองกันงานที่พิมพ์ค้างหาย) */
-const BUILD='2026-12-21-salesbasis2';
+const BUILD='2026-12-21-salesbasis3';
 let verAt=0,verShown=false;
 async function verCheck(){if(verShown||Date.now()-verAt<60e3)return;verAt=Date.now();
   try{const t=await (await fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'})).text();
