@@ -2474,7 +2474,21 @@ async function renderWeek(){
    ทีม MerchMaker (SO เสื้อ + SO อื่นที่ไม่ใช่เสื้อ) + งานเสื้อใต้ SO Giftwise = ยอดขาย ต้นทุนจัดซื้อ % ต้นทุน รายเดือน/รายสัปดาห์
    ออเดอร์ทุกใบตั้งแต่วันแรกของข้อมูล ERP · ต้นทุน/สีคิดแบบเดียวกับออเดอร์สัปดาห์นี้ (soCalc/gwCalc) */
 let OV={d:null,key:'',at:0,busy:false,err:'',per:'m',sel:'',q:'',f:'all',g:'all',lim:60,sort:'date',wkAll:false};
-const OV_G={mm:'เสื้อ MM',gw:'งาน Giftwise',mo:'MM อื่น'};
+const OV_G={mm:'เสื้อ MM',gw:'งาน Giftwise',mo:'MM เสื้ออื่น'};
+// SO อื่นของ MM (ไม่ใช่เสื้อยืดในระบบ) แสดงเฉพาะใบที่มีเสื้อแบบใดก็ได้ (โปโล/เชิ้ต/โอเวอร์ไซส์/แจ็คเก็ต/ลูกค้าส่งเสื้อมาสกรีน ฯลฯ)
+// ในรายการ SO หรือชื่อเลขงาน Nifty · ใบที่ไม่มีเสื้อเลย (หมวก/แก้ว/กระเป๋า/สติกเกอร์…) ไม่แสดง (Pech 21 ธ.ค. 69) · ถาม Nifty ไม่ได้ = แสดงไว้ก่อน
+const MO_GAR=/เสื้อ|t-?shirt|\btee\b|polo|โปโล|เชิ้ต|shirt|hood|ฮู้ด|sweat|สเวต|jacket|แจ็ค|แจ๊ค|raglan|oversize|signature|boxy|baby ?tee|MM\d\d|\d{4}GMT|ยูนิฟอร์ม|uniform|vest/i;
+const MO_FEE=/^\s*(FG\s*)?(ค่า(จัดส่ง|ขนส่ง|ส่ง|แพทเทิร์น|บล็อก|บล๊อก)|ส่วนลด|หักลด|ยอดส่วนที่เหลือ|ถุง|กล่อง|ป้าย|hang ?tag|shipping)/i;
+const MO_SZ=/[-(]\s*(XXS|XS|S|M|L|XL|[2-5]XL)\s*\)/;
+const moLine=n=>MO_GAR.test(n||'')&&!MO_FEE.test(n||'');
+async function moShirt(list){const keep=new Set(),need=[];
+  for(const o of list||[])((o.lines||[]).some(l=>moLine(l.n))?keep.add(o.so):need.push(o.so));
+  if(!need.length)return keep;if(DEMO||!sb)return null;
+  for(let i=0;i<need.length;i+=100){const part=need.slice(i,i+100);
+    const {data,error}=await sb.from('nifty_jobs').select('job_id,so_no,name').in('so_no',part);
+    if(error)return null;
+    for(const t of data||[]){const n=String(t.name||'');if(MO_GAR.test(n)||MO_SZ.test(n))keep.add(t.so_no)}}
+  return keep}
 const OV_TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const ovAdd=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const ovMon=s=>{const d=new Date(String(s).slice(0,10)+'T00:00:00Z');return ovAdd(String(s).slice(0,10),-((d.getUTCDay()+6)%7))};
@@ -2484,15 +2498,18 @@ function ovShow(){if(SHARE_LINK||!pcOn()||!PCD)return;ovRender();
   if(!OV.busy&&(OV.key!==wkWho||(!OV.d&&!OV.err)||Date.now()-OV.at>(OV.err?60e3:10*60e3)))ovLoad()}
 async function ovLoad(){if(SHARE_LINK||!pcOn())return;OV.busy=true;const key=wkWho;
   try{const d=await (await fetch(`${SALES_API}?all=1&who=${encodeURIComponent(key)}`)).json();
-    if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');OV.d=d;OV.err=''}
+    if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');
+    let ms=null;try{ms=await moShirt(d.otherSos)}catch(e){ms=null}
+    d.moShirt=ms;OV.d=d;OV.err=''}
   catch(e){OV.err=/fetch/i.test(String(e.message||e))?'เน็ตหลุดหรือบอทยอดขายไม่ตอบ':String(e.message||e)}
   OV.key=key;OV.at=Date.now();OV.busy=false;
   if(key!==wkWho)return ovShow();ovRender()}
 function ovItems(){const d=OV.d,out=[];
   for(const r of d.allOrders||[])out.push({g:'mm',date:r.date||'',so:r.so,name:r.customer||r.so,qty:r.qty,
     sub:`${r.so} · ${pcs(r.qty)} · ${r.type==='sew'?'ตัดใหม่':'สต๊อก'}${r.pic?' · '+r.pic:''}`,val:r.soValue||0,k:soCalc(r),r});
-  for(const o of d.otherSos||[]){const r={...o,lines:o.lines||[],jobs:[],inScreen:[],nonTee:true};
-    out.push({g:'mo',date:o.date||'',so:o.so,name:o.customer||o.so,qty:0,sub:`${o.so} · ไม่มีเสื้อยืดในใบนี้`,val:o.soValue||0,k:soCalc(r),r})}
+  for(const o of d.otherSos||[]){if(d.moShirt&&!d.moShirt.has(o.so))continue;   // ไม่มีเสื้อเลย = ไม่แสดง
+    const r={...o,lines:o.lines||[],jobs:[],inScreen:[],nonTee:true};
+    out.push({g:'mo',date:o.date||'',so:o.so,name:o.customer||o.so,qty:0,sub:`${o.so} · เสื้อแบบอื่น (ไม่ใช่เสื้อยืดในระบบ)`,val:o.soValue||0,k:soCalc(r),r})}
   const trk=new Set((d.gwTracked||[]).map(t=>t.so));
   for(const t of d.gwTracked||[]){const r=gwSoR(t,d.allJobs);if(!r.jobs.length)continue;const k=soCalc(r);
     out.push({g:'gw',trk:true,date:t.date||'',so:t.so,name:r.jobs.join(' + ')+' · '+t.so,qty:r.qty,
@@ -2531,7 +2548,7 @@ function ovRender(){
   const per=`<div class="cBar"><span style="font-size:12px;color:var(--ink-3)">ดูเป็น</span>
     <button class="btn2${OV.per==='m'?' on':''}" data-ovper="m">รายเดือน</button><button class="btn2${OV.per==='w'?' on':''}" data-ovper="w">รายสัปดาห์</button>
     <span style="font-size:11.5px;color:var(--ink-3)">กดแถวเพื่อดูออเดอร์ของช่วงนั้น · เขียว ≤${CP_Y}% · เหลือง ${CP_Y}–${CP_R}% · แดง >${CP_R}% · เทา "≥" = ต้นทุนยังไม่ครบ</span></div>`;
-  const tab=`<div style="overflow-x:auto"><table class="ktab"><thead><tr><th>${OV.per==='m'?'เดือน':'สัปดาห์ (จ.–อา.)'}</th><th>เสื้อ MerchMaker</th><th>งานเสื้อใต้ SO Giftwise</th><th>SO อื่นของ MM (ไม่ใช่เสื้อ)</th><th>ยอดขายรวม</th><th>ต้นทุนจัดซื้อรวม</th><th>% ต้นทุน</th><th>ความครบ</th></tr></thead><tbody>
+  const tab=`<div style="overflow-x:auto"><table class="ktab"><thead><tr><th>${OV.per==='m'?'เดือน':'สัปดาห์ (จ.–อา.)'}</th><th>เสื้อ MerchMaker</th><th>งานเสื้อใต้ SO Giftwise</th><th>SO เสื้ออื่นของ MM (โปโล/เชิ้ต/ลูกค้าส่งเสื้อ ฯลฯ)</th><th>ยอดขายรวม</th><th>ต้นทุนจัดซื้อรวม</th><th>% ต้นทุน</th><th>ความครบ</th></tr></thead><tbody>
     ${row('รวมทั้งหมด<br><small style="color:var(--ink-3);font-weight:400">ตั้งแต่ '+(OV.d.dataFrom?esc(ovD(OV.d.dataFrom)+' '+(+OV.d.dataFrom.slice(0,4)+543)):'')+'</small>',A,'',false)}
     ${keys.map(k=>row(esc(ovPLab(k)),ovAgg(byP.get(k)),k,OV.sel===k)).join('')}
     </tbody></table></div>
@@ -2543,6 +2560,7 @@ function ovRender(){
     % ต้นทุน = ต้นทุนรวม ÷ ยอดขาย คิดเฉพาะใบที่มีทั้งต้นทุนและยอดขาย · ต้นทุน = ใบขอจ่ายจากกลุ่ม LINE (ตั้งแต่ 15 ธ.ค.) + <span class="fxTag">ชีตเก่า</span> แถวจากชีต Checklists/รอจ่ายก่อนบอทเริ่ม (ยอดตามชีต · ชีตรอจ่ายเป็นยอดรวม VAT % อาจสูงไปราว 7 จุด) + ที่ทีมกรอกเอง + <span class="fxTag">fixed</span> เสื้อสต๊อก/ค่าพิมพ์ใน ·
     ออเดอร์จาก ERP เดิมส่วนใหญ่ไม่ระบุเทคนิคพิมพ์ → ค่าพิมพ์ fixed คิดไม่ได้ จึงขึ้นเทา "≥" (ดู "เฉพาะที่ครบ" ประกอบ) ·
     ${stuck?`<b>ค้างผูก ${stuck} ใบ</b> ยังไม่มี SO จึงยังไม่อยู่ใน % <button class="btn2" id="ovPc" style="padding:2px 8px">ไปผูกที่แท็บต้นทุนจัดซื้อ</button> · `:'ค้างผูก 0 ใบ · '}
+    ${OV.d.moShirt?(n=>n?`SO ของ MM ที่ไม่มีเสื้อเลย (หมวก/แก้ว/กระเป๋า ฯลฯ) ${n} ใบ ไม่แสดง · `:'')((OV.d.otherSos||[]).filter(o=>!OV.d.moShirt.has(o.so)).length):'<b>เช็คชื่องาน Nifty ไม่ได้ → แสดง SO อื่นของ MM ทุกใบไว้ก่อน</b> · '}
     ${excl?`SO ในบอท/ชีตที่ไม่ใช่ SO ของทีมนี้ (ส่วนใหญ่ของ Giftwise) ${excl.toLocaleString()} ใบ ไม่นับ · `:''}ลิงก์เซลไม่เห็นส่วนนี้</div>`;
   w.innerHTML=`<div class="supbox" style="padding:12px 14px">${hd}${per}${tab}${foot}</div>
     <div class="supbox" style="padding:12px 14px" id="ovListBox"></div>`;
@@ -2566,7 +2584,7 @@ function ovList(items,pk){
       <span style="display:flex;gap:6px;align-items:center">${it.g==='gw'?gwChip(k):cpChip(k)}${so?'':`<button class="btn2" data-gwv="${esc(it.job)}">${it.val?'แก้มูลค่างาน':'ใส่มูลค่างาน'}</button>`}<b>${it.val?bahtS(it.val):''}</b></span></div>`};
   box.innerHTML=`<div class="wkSec" style="margin-top:0">ทุกออเดอร์ย้อนหลัง${OV.sel?' · '+esc(ovPLab(OV.sel))+' <button class="btn2" id="ovClr" style="padding:2px 8px">ดูทุกช่วง</button>':''} (<span id="ovCnt"></span>)</div>
     <div class="cBar" style="flex-wrap:wrap"><input id="ovQ" type="search" placeholder="ค้นหา SO / ลูกค้า / เลขงาน" value="${esc(OV.q)}" style="padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;min-width:200px;font-size:12.5px">
-      ${gb('all','ทุกกลุ่ม')}${gb('mm','เสื้อ MM')}${gb('gw','งาน Giftwise')}${gb('mo','SO อื่นของ MM')}</div>
+      ${gb('all','ทุกกลุ่ม')}${gb('mm','เสื้อ MM')}${gb('gw','งาน Giftwise')}${gb('mo','เสื้ออื่นของ MM')}</div>
     <div class="cBar" style="flex-wrap:wrap">${fb('all','ทั้งหมด')}${fb('cost','มีต้นทุน')}${fb('r','🔴 แดง')}${fb('y','🟡 เหลือง')}${fb('g','🟢 เขียว')}${fb('n','ไม่ครบ')}${fb('none','ไม่มีต้นทุน')}
       <span style="font-size:12px;color:var(--ink-3)">เรียง</span><button class="btn2${OV.sort==='date'?' on':''}" data-ovs="date">วันที่ล่าสุด</button><button class="btn2${OV.sort==='pct'?' on':''}" data-ovs="pct">% สูงก่อน</button></div>
     <div id="ovRows"></div>`;
@@ -3090,7 +3108,7 @@ function soCalc(r){
   else if(printed&&!(roles.print>0))M.print.add(bills>0?'ค่าพิมพ์ (สกรีนนอก): ยังไม่มีบิลจากร้านพิมพ์ผูก SO นี้':'ค่าพิมพ์ (สกรีนนอก): ยังไม่มีบิลผูก SO นี้');
   if(pmode==='fixed'&&print>0&&roles.print>0)as.add('คิดค่าพิมพ์ fixed แต่มีบิลค่าพิมพ์ (ตามหมวดร้าน) ผูก SO นี้ด้วย → อาจนับซ้ำ · ถ้าสกรีนนอก เปลี่ยนเป็น "จากบิลค่าพิมพ์" ในข้อ 2 หรือติ๊กบิลนั้นออก');
   if(hist)as.add(`มี ${hist} แถวจากชีตย้อนหลัง (ก่อนบอทเริ่ม 15 ธ.ค.) ใช้ยอดตามชีต · ชีตรอจ่ายเป็นยอดรวม VAT`);
-  if((r.nonTee||!lines.some(l=>l.tee))&&nb)as.add('ใบนี้ไม่มีเสื้อยืด (หมวก/กระเป๋า/อื่น ๆ) · ต้นทุน = บิลที่ผูกเท่านั้น');
+  if((r.nonTee||!lines.some(l=>l.tee))&&nb)as.add('ใบนี้ไม่มีเสื้อยืดในระบบ (เสื้อแบบอื่น เช่น โปโล/เชิ้ต/ลูกค้าส่งเสื้อมา หรือของอื่น) · ต้นทุน = บิลที่ผูกเท่านั้น');
   // ความครบแยกตามที่มา: ตัดใหม่ = บิลที่ไม่ใช่ค่าพิมพ์/ซื้อสำเร็จ ÷ ตัวตัดใหม่ ต้องไม่ต่ำกว่าต้นทุนเสื้อต่ำสุด · ซื้อสำเร็จ = ต้องมีบิลบทบาทซื้อสำเร็จ
   const minC=Math.min(...Object.values(F.models).flatMap(t=>Object.values(t.cost)));
   const sewPool=bills-(roles.print||0)-(roles.buy||0);
