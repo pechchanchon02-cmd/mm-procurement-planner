@@ -2349,6 +2349,13 @@ let wkOff=0,wkWho='all',wkData=null,wkKey='',wkAt=0;
 const bahtS=n=>'฿'+Math.round(n||0).toLocaleString();
 const kShort=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'ล้าน':n>=1000?Math.round(n/1000)+'K':String(Math.round(n||0));
 const pcs=n=>Math.round(n||0).toLocaleString()+' ตัว';
+// ยอดคำนวณล่วงหน้านอก Cloudflare ทุก 2 ชม. (07–21 น.) · x-checked-at = รอบล่าสุดที่เช็กกับ ERP/ชีต · เก่ากว่า 3 ชม. = สีส้ม (21 ธ.ค. 69)
+let SALES_AT='';
+async function salesGet(u){const r=await fetch(u);const a=r.headers.get('x-checked-at');const d=await r.json();SALES_AT=a||(d&&d.builtAt)||SALES_AT;return d}
+function salesAtLab(){if(!SALES_AT)return'';const t=new Date(SALES_AT);if(isNaN(t))return'';
+  const old=Date.now()-t>3*36e5,hm=t.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}),
+    day=t.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'})===new Date().toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'})?'':' '+t.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short'});
+  return `<span class="salesAt" title="ยอดคำนวณล่วงหน้าทุก 2 ชม. (07–21 น.) จาก ERP/ชีต" style="font-size:11.5px;color:${old?'var(--warn-ink)':'var(--ink-3)'}">อัปเดตล่าสุด ${hm}${day}${old?' · ข้อมูลเก่า':''}</span>`}
 const SHARE_LINK=/[?&](s|wo|sup|sale)=/.test(location.search);   // ลิงก์ช่าง/เซล/ใบงาน ไม่ผ่านรหัสทีม — ห้ามโหลดยอดขาย
 async function renderWeek(){
   if(SHARE_LINK)return;
@@ -2356,7 +2363,7 @@ async function renderWeek(){
   let d=wkData;
   if(!d||wkKey!==key||Date.now()-wkAt>5*60e3){      // บอร์ดวาดใหม่บ่อย — ดึงยอดใหม่ทุก 5 นาที หรือเมื่อเปลี่ยนสัปดาห์/คน
     if(!d||wkKey!==key)w.innerHTML='<div style="color:var(--ink-3);padding:24px;text-align:center">กำลังคิดยอด…</div>';
-    try{d=await (await fetch(`${SALES_API}?w=${wkOff}&who=${encodeURIComponent(wkWho)}`)).json();if(d.error||!d.month)throw new Error(d.error||'ข้อมูลไม่ครบ')}
+    try{d=await salesGet(`${SALES_API}?w=${wkOff}&who=${encodeURIComponent(wkWho)}`);if(d.error||!d.month)throw new Error(d.error||'ข้อมูลไม่ครบ')}
     catch(e){w.innerHTML=`<div style="color:var(--crit-ink);padding:24px;text-align:center">ดึงยอดไม่ได้: ${esc(e.message)}</div>`;return}
     wkData=d;wkKey=key;wkAt=Date.now();
   }
@@ -2394,7 +2401,7 @@ async function renderWeek(){
       <select id="wkWho" aria-label="ดูยอดของใคร" style="padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font-size:12.5px">
         <option value="all" ${team?'selected':''}>ทั้งทีม</option>${WK_PEOPLE.map(p=>`<option value="${esc(p)}" ${d.who===p?'selected':''}>${esc(p)}</option>`).join('')}
       </select>
-      <span style="flex:1"></span>
+      <span style="flex:1"></span>${salesAtLab()}
       ${pcOn()&&PCD?'<button class="btn2" id="wkOvGo" title="ยอดขาย + ต้นทุนจัดซื้อ + % ต้นทุน รายเดือน/รายสัปดาห์ และทุกออเดอร์ย้อนหลัง">📊 ภาพรวมต้นทุนย้อนหลัง ↓</button>':''}
       <button class="btnG" id="wkCopy">📋 copy รายงาน</button>
       <div style="flex-basis:100%;font-size:11.5px;color:var(--ink-3)">นับจากใบสั่งขาย (SO) ที่อนุมัติแล้วใน ERP · เฉพาะบรรทัดเสื้อยืดของ MerchMaker ก่อน VAT · ไม่รวม Giftwise ยกเว้นงานที่เพชรระบุ (คุมอง, เมโทร · นับเฉพาะเสื้อ ตามเดือนของ SO) · ตัดใหม่/สต๊อก ตามประเภทสินค้าใน ERP${team?'':` · ยอดของ ${esc(d.who)} = ออเดอร์ที่มีงานบนบอร์ดเป็น PIC ของเขา`}</div>
@@ -2519,7 +2526,7 @@ const OV_WHO='all';
 function ovShow(){if(SHARE_LINK||!pcOn()||!PCD)return;ovRender();
   if(!OV.busy&&(OV.key!==OV_WHO||(!OV.d&&!OV.err)||Date.now()-OV.at>(OV.err?60e3:10*60e3)))ovLoad()}
 async function ovLoad(){if(SHARE_LINK||!pcOn())return;OV.busy=true;const key=OV_WHO;
-  try{const d=await (await fetch(`${SALES_API}?all=1&who=${encodeURIComponent(key)}`)).json();
+  try{const d=await salesGet(`${SALES_API}?all=1&who=${encodeURIComponent(key)}`);
     if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');
     let ms=null;try{ms=await moShirt(d.otherSos)}catch(e){ms=null}
     d.moShirt=ms;OV.d=d;OV.err=''}
@@ -2558,7 +2565,7 @@ const ovK=t=>{const pct=t.cv>0?t.cc/t.cv*100:null;return {pct,total:t.cc,cls:pct
 const ovFull=t=>{if(!(t.fv>0))return '';const p=t.fc/t.fv*100;return `<small style="color:var(--ink-3)">เฉพาะที่ครบ <span class="cPct ${p>CP_R?'r':p>CP_Y?'y':'g'}" style="font-size:10.5px;padding:1px 5px">${Math.round(p)}%</span></small>`};
 function ovRender(){
   const w=$('#ovWrap');if(!w)return;
-  const hd=`<div class="wkSec" style="margin-top:0">📊 ภาพรวมต้นทุนย้อนหลัง · เสื้อยืด MM (เฉพาะบรรทัดเสื้อ) + งาน GW ที่เพชรระบุ · ยอดขายกับต้นทุนจัดซื้อเป็นของเสื้อทั้งคู่ · ทุก SO ทุก PIC</div>`;
+  const hd=`<div class="wkSec" style="margin-top:0">📊 ภาพรวมต้นทุนย้อนหลัง · เสื้อยืด MM (เฉพาะบรรทัดเสื้อ) + งาน GW ที่เพชรระบุ · ยอดขายกับต้นทุนจัดซื้อเป็นของเสื้อทั้งคู่ · ทุก SO ทุก PIC ${salesAtLab()}</div>`;
   if(!OV.d||OV.key!==OV_WHO){w.innerHTML=`<div class="supbox" style="padding:12px 14px">${hd}<div style="color:${OV.err&&OV.key===OV_WHO?'var(--crit-ink)':'var(--ink-3)'};padding:14px 0">${OV.err&&OV.key===OV_WHO?'ดึงออเดอร์ย้อนหลังไม่ได้: '+esc(OV.err)+' (ลองใหม่อัตโนมัติใน 1 นาที)':'กำลังโหลดออเดอร์ทุกใบย้อนหลัง…'}</div></div>`;return}
   const items=ovItems().filter(it=>it.date),A=ovAgg(items);
   const pk=it=>OV.per==='m'?it.date.slice(0,7):ovMon(it.date);
@@ -3282,7 +3289,7 @@ function soFind(so){
   for(const L of [OV.d&&OV.d.otherSos,SOC_ALL&&SOC_ALL.otherSos]){const o=(L||[]).find(x=>x.so===so);if(o)return {...o,jobs:[],inScreen:[],nonTee:true}}
   return null}
 async function soFindLoad(){
-  try{const d=await (await fetch(`${SALES_API}?all=1&who=all`)).json();if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');SOC_ALL=d}
+  try{const d=await salesGet(`${SALES_API}?all=1&who=all`);if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');SOC_ALL=d}
   catch(e){SOC.err='ดึงบรรทัด SO จากบอทยอดขายไม่ได้: '+(/fetch/i.test(String(e.message||e))?'เน็ตหลุดหรือบอทไม่ตอบ':String(e.message||e))}
   SOC.r=soFind(SOC.so)||{so:SOC.so,lines:[],jobs:[],inScreen:[],soValue:0,nonTee:true,notFound:true}}
 function soCostBoot(){if(!SOC_BOOT||isShareView()||!pcOn()||!PCD)return;const s=SOC_BOOT;SOC_BOOT='';soCostOpen(s,0,'',true)}
@@ -3521,7 +3528,7 @@ var SUPV={q:'',busy:0,err:''};
 function supTeamSet(){const L=[OV.d&&OV.d.allOrders,OV.d&&OV.d.otherSos,SOC_ALL&&SOC_ALL.allOrders,SOC_ALL&&SOC_ALL.otherSos].filter(Boolean);
   return L.length?new Set(L.flatMap(a=>a.map(x=>x.so))):null}
 async function supTeamLoad(){if(SUPV.busy||supTeamSet())return;SUPV.busy=1;
-  try{const d=await (await fetch(`${SALES_API}?all=1&who=all`)).json();if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');SOC_ALL=d;SUPV.err=''}
+  try{const d=await salesGet(`${SALES_API}?all=1&who=all`);if(d.error||!d.allOrders)throw new Error(d.error||'ข้อมูลไม่ครบ');SOC_ALL=d;SUPV.err=''}
   catch(e){SUPV.err='ดึงรายชื่อ SO ของทีมไม่ได้ · แสดงทุกร้านรวมกัน'}
   SUPV.busy=0;if(view==='pc'&&pcTab==='sup')renderPC()}
 function supRows(){const S=PCD&&PCD.sup;if(!S)return null;const T=supTeamSet();
@@ -4171,7 +4178,7 @@ boot();
 
 /* ============ เวอร์ชันหน้า (GA 21 ธ.ค. 69: เพชรเห็นหน้าเก่าค้าง) ============
    ทุก 5 นาที + ตอนกลับมาที่แท็บ: โหลดหน้านี้ใหม่แบบไม่ใช้แคช เทียบ BUILD · ไม่ตรง = ขึ้นแถบให้กดรีเฟรช (ไม่รีเฟรชเองกันงานที่พิมพ์ค้างหาย) */
-const BUILD='2026-12-21-salesbasis3';
+const BUILD='2026-12-21-salesat';
 let verAt=0,verShown=false;
 async function verCheck(){if(verShown||Date.now()-verAt<60e3)return;verAt=Date.now();
   try{const t=await (await fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'})).text();
