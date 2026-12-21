@@ -2417,7 +2417,7 @@ async function renderWeek(){
       ${d.byPerson.map(p=>`<tr ${p.name===me?'style="background:var(--accent-soft)"':''}><td><b>${esc(p.name)}</b>${p.name===me?' <small style="color:var(--accent-ink)">(คุณ)</small>':''}</td>
         ${[p.month,p.week,p.year].map(t=>`<td><b>${bahtS(t.value)}</b><br><small style="color:var(--ink-3)">${t.orders} ออเดอร์ · ${pcs(t.qty)}</small></td>`).join('')}</tr>`).join('')}
       </tbody></table>
-      <div style="font-size:11.5px;color:var(--ink-3);padding:6px 14px 10px">"ไม่มีบนบอร์ด" = ออเดอร์ที่ไม่มีงานบนบอร์ดนี้ (ส่วนใหญ่ขายจากสต๊อก) · งาน GW ที่เพชรระบุ นับตาม PIC ของงาน${(n=>n>0?` · <b>${bahtS(n)}</b> ของทั้งปีเป็นงาน GW ที่ PIC ไม่ใช่คนในตาราง (เช่น เมโทร PIC เพชร) จึงไม่อยู่ในแถวไหน`:'')(y.value-d.byPerson.reduce((a,p)=>a+p.year.value,0))}</div></div>`:''}
+      <div style="font-size:11.5px;color:var(--ink-3);padding:6px 14px 10px">"ไม่มีบนบอร์ด" = ออเดอร์ที่ไม่มีงานบนบอร์ดนี้ (ส่วนใหญ่ขายจากสต๊อก) · งาน GW ที่เพชรระบุ นับตาม PIC ของงาน${(n=>{if(!(n>0))return '';const g=Math.max(0,((y.gw&&y.gw.value)||0)-d.byPerson.reduce((a,p)=>a+((p.year.gw&&p.year.gw.value)||0),0)),m=n-g;return ` · <b>${bahtS(n)}</b> ของทั้งปีเป็นงานที่ PIC ไม่ใช่คนในตาราง จึงไม่อยู่ในแถวไหน (${[g>0?`งาน GW ${bahtS(g)} เช่น เมโทร PIC เพชร`:'',m>0?`เสื้อ MM ${bahtS(m)} ของ PIC อื่น`:''].filter(Boolean).join(' + ')})`})(y.value-d.byPerson.reduce((a,p)=>a+p.year.value,0))}</div></div>`:''}
 
     <div class="supbox" style="overflow-x:auto"><div class="supsec">ออเดอร์ที่รันต่อเดือน · ปีเป้า ${esc(y.key)}</div>
       <table class="ktab"><thead><tr><th>เดือน</th><th>ออเดอร์</th><th>จำนวนเสื้อ</th><th>มูลค่า</th><th>ตัดใหม่</th><th>สต๊อก</th><th>งาน GW ที่เพชรระบุ</th>${team?'<th>เป้า</th>':''}</tr></thead><tbody>
@@ -4171,7 +4171,7 @@ boot();
 
 /* ============ เวอร์ชันหน้า (GA 21 ธ.ค. 69: เพชรเห็นหน้าเก่าค้าง) ============
    ทุก 5 นาที + ตอนกลับมาที่แท็บ: โหลดหน้านี้ใหม่แบบไม่ใช้แคช เทียบ BUILD · ไม่ตรง = ขึ้นแถบให้กดรีเฟรช (ไม่รีเฟรชเองกันงานที่พิมพ์ค้างหาย) */
-const BUILD='2026-12-21-salesbasis';
+const BUILD='2026-12-21-salesbasis2';
 let verAt=0,verShown=false;
 async function verCheck(){if(verShown||Date.now()-verAt<60e3)return;verAt=Date.now();
   try{const t=await (await fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'})).text();
