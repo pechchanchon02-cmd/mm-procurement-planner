@@ -756,6 +756,15 @@ body.socLock{overflow:hidden}
 .socList{margin:0 0 10px;padding:0;list-style:none;font-size:12.5px;color:var(--ink-2)}.socList.warn{color:var(--warn-ink)}
 .socTot td{background:var(--surface-2)}
 .socBy{display:inline-block;font-size:11px;color:var(--ink-3)}
+/* ติ๊กเช็คมือ "ต้นทุนครบแล้ว" · รูปทรงต่างจากชิป % อัตโนมัติ (ขอบเส้น ไม่ทึบ มุมมน) จะได้ไม่สับสน */
+.chkChip{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;line-height:18px;padding:0 8px;border-radius:999px;white-space:nowrap;background:var(--surface)}
+.chkChip.ok{border:2px solid var(--good-ink);color:var(--good-ink)}
+.chkChip.no{border:1.5px dashed var(--ink-3);color:var(--ink-3);font-weight:600}
+.chkChip.chg{border:2px solid var(--warn-ink);color:var(--warn-ink);background:var(--warn-bg)}
+.chkBox{margin-top:18px;padding:12px 14px;border-radius:10px;border:2px dashed var(--line-2);background:var(--surface-2)}
+.chkBox.ok{border:2px solid var(--good-ink);background:var(--good-bg)}.chkBox.chg{border:2px solid var(--warn-ink);background:var(--warn-bg)}
+.chkBig{display:inline-flex;gap:8px;align-items:center;font-size:15px;font-weight:700;cursor:pointer}.chkBig input{width:20px;height:20px}
+.chkBox .chkWho{font-size:13px;margin:4px 0 0 28px}.chkBox small{display:block;color:var(--ink-3);margin:6px 0 0 28px;font-size:11.5px}
 .socLog{margin-top:16px;font-size:12.5px}.socLog summary{cursor:pointer;color:var(--ink-3)}.socLog ul{margin:6px 0 0;padding-left:18px;color:var(--ink-2)}
 .socHd{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}.socHd h2{margin:0 0 2px;font-size:18px}
 .socSum{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);margin-bottom:14px;font-variant-numeric:tabular-nums;font-size:13px}
@@ -2473,7 +2482,7 @@ async function renderWeek(){
 /* ============ ภาพรวมต้นทุนย้อนหลัง (เพชร 18 ธ.ค. 69) — ลิงก์ทีมเท่านั้น ไม่โหลดบนลิงก์เซล/ช่าง/ใบงาน ============
    ทีม MerchMaker (SO เสื้อ + SO อื่นที่ไม่ใช่เสื้อ) + งานเสื้อใต้ SO Giftwise = ยอดขาย ต้นทุนจัดซื้อ % ต้นทุน รายเดือน/รายสัปดาห์
    ออเดอร์ทุกใบตั้งแต่วันแรกของข้อมูล ERP · ต้นทุน/สีคิดแบบเดียวกับออเดอร์สัปดาห์นี้ (soCalc/gwCalc) */
-let OV={d:null,key:'',at:0,busy:false,err:'',per:'m',sel:'',q:'',f:'all',g:'all',lim:60,sort:'date',wkAll:false};
+let OV={d:null,key:'',at:0,busy:false,err:'',per:'m',sel:'',q:'',f:'all',g:'all',c:'all',lim:60,sort:'date',wkAll:false};
 const OV_G={mm:'เสื้อ MM',gw:'งาน Giftwise',mo:'MM เสื้ออื่น'};
 // SO อื่นของ MM (ไม่ใช่เสื้อยืดในระบบ) แสดงเฉพาะใบที่มีเสื้อแบบใดก็ได้ (โปโล/เชิ้ต/โอเวอร์ไซส์/แจ็คเก็ต/ลูกค้าส่งเสื้อมาสกรีน ฯลฯ)
 // ในรายการ SO หรือชื่อเลขงาน Nifty · ใบที่ไม่มีเสื้อเลย (หมวก/แก้ว/กระเป๋า/สติกเกอร์…) ไม่แสดง (Pech 21 ธ.ค. 69) · ถาม Nifty ไม่ได้ = แสดงไว้ก่อน
@@ -2573,20 +2582,32 @@ function ovList(items,pk){
   const box=$('#ovListBox');if(!box)return;
   const rc={r:' cR',y:' cY',g:' cG',n:''};
   const fOk={all:()=>true,cost:k=>k&&k.total>0,r:k=>k&&k.cls==='r',y:k=>k&&k.cls==='y',g:k=>k&&k.cls==='g',n:k=>k&&k.total>0&&ovInc(k),none:k=>!k||!(k.total>0)};
-  const base=it=>(!OV.sel||pk(it)===OV.sel)&&(OV.g==='all'||it.g===OV.g);
+  // เช็คมือ: เฉพาะแถวระดับ SO (เสื้อ MM / เสื้ออื่นของ MM / SO Giftwise ที่ติดตาม) · งาน Giftwise รายเลขงานไม่มีติ๊ก
+  const isSo=it=>it.g!=='gw'||it.trk;
+  const cOk={all:()=>true,no:it=>isSo(it)&&chkSt(it.so,it.k)==='no',ok:it=>isSo(it)&&chkSt(it.so,it.k)!=='no',chg:it=>isSo(it)&&chkSt(it.so,it.k)==='chg'};
+  if(!cOk[OV.c])OV.c='all';
+  const base0=it=>(!OV.sel||pk(it)===OV.sel)&&(OV.g==='all'||it.g===OV.g);
+  const base=it=>base0(it)&&cOk[OV.c](it);
   const cnt=f=>items.filter(it=>base(it)&&fOk[f](it.k)).length;
+  const ccnt=c=>items.filter(it=>base0(it)&&fOk[OV.f](it.k)&&cOk[c](it)).length;
+  const cb=(c,lab)=>`<button class="btn2${OV.c===c?' on':''}" data-ovc="${c}">${lab} (${ccnt(c)})</button>`;
+  // ตัวนับต่อเดือน ตั้งแต่ 1 พ.ย. 69 · เฉพาะ SO เสื้อ (หลังตัดใบที่ไม่มีเสื้อ) · ตามกลุ่มที่เลือก
+  const cm=new Map();for(const it of items){if(!isSo(it)||it.date<CHK_FROM||(OV.g!=='all'&&it.g!==OV.g))continue;const m=it.date.slice(0,7),o=cm.get(m)||{n:0,ok:0,chg:0};const s=chkSt(it.so,it.k);o.n++;if(s!=='no')o.ok++;if(s==='chg')o.chg++;cm.set(m,o)}
+  const cTxt=[...cm.keys()].sort().map(m=>{const o=cm.get(m);return `<b style="color:${o.ok>=o.n?'var(--good-ink)':'var(--ink)'}">${OV_TM[+m.slice(5)-1]} ${o.ok}/${o.n}</b>${o.chg?` <span style="color:var(--warn-ink)">(เปลี่ยนหลังเช็ค ${o.chg})</span>`:''}`}).join(' · ');
   const fb=(f,lab)=>`<button class="btn2${OV.f===f?' on':''}" data-ovf="${f}">${lab} (${cnt(f)})</button>`;
   const gb=(g,lab)=>`<button class="btn2${OV.g===g?' on':''}" data-ovg="${g}">${lab}</button>`;
   const rowH=it=>{const k=it.k,so=it.g!=='gw'||it.trk;
     return `<div class="wkRow${so?' soClick':''}${k?rc[k.cls]:''}"${so?` role="button" tabindex="0" data-soc="${esc(it.so)}" data-qty="${+it.qty||0}" data-cust="${esc(it.r.customer||'')}" title="กดเพื่อเปิดหน้าต้นทุนของ ${esc(it.so)}"`:''}>
       <span><b>${esc(it.name)}</b> <span class="pill muted" style="font-size:10.5px">${OV_G[it.g]}</span>${it.trk?gwTrkR(it.r):it.g==='gw'?gwTrk(it.j):''}
       <small>${esc(thDate(it.date))} · ${esc(it.sub)}</small>${so?soCostLine(it.r,k):gwCostLine(k)}${so?'<span class="soGo">หน้าต้นทุน ›</span>':''}</span>
-      <span style="display:flex;gap:6px;align-items:center">${it.g==='gw'?gwChip(k):cpChip(k)}${so?'':`<button class="btn2" data-gwv="${esc(it.job)}">${it.val?'แก้มูลค่างาน':'ใส่มูลค่างาน'}</button>`}<b>${it.val?bahtS(it.val):''}</b></span></div>`};
+      <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${so?chkChip(it.so,k):''}${it.g==='gw'?gwChip(k):cpChip(k)}${so?'':`<button class="btn2" data-gwv="${esc(it.job)}">${it.val?'แก้มูลค่างาน':'ใส่มูลค่างาน'}</button>`}<b>${it.val?bahtS(it.val):''}</b></span></div>`};
   box.innerHTML=`<div class="wkSec" style="margin-top:0">ทุกออเดอร์ย้อนหลัง${OV.sel?' · '+esc(ovPLab(OV.sel))+' <button class="btn2" id="ovClr" style="padding:2px 8px">ดูทุกช่วง</button>':''} (<span id="ovCnt"></span>)</div>
     <div class="cBar" style="flex-wrap:wrap"><input id="ovQ" type="search" placeholder="ค้นหา SO / ลูกค้า / เลขงาน" value="${esc(OV.q)}" style="padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;min-width:200px;font-size:12.5px">
       ${gb('all','ทุกกลุ่ม')}${gb('mm','เสื้อ MM')}${gb('gw','งาน Giftwise')}${gb('mo','เสื้ออื่นของ MM')}</div>
     <div class="cBar" style="flex-wrap:wrap">${fb('all','ทั้งหมด')}${fb('cost','มีต้นทุน')}${fb('r','🔴 แดง')}${fb('y','🟡 เหลือง')}${fb('g','🟢 เขียว')}${fb('n','ไม่ครบ')}${fb('none','ไม่มีต้นทุน')}
       <span style="font-size:12px;color:var(--ink-3)">เรียง</span><button class="btn2${OV.sort==='date'?' on':''}" data-ovs="date">วันที่ล่าสุด</button><button class="btn2${OV.sort==='pct'?' on':''}" data-ovs="pct">% สูงก่อน</button></div>
+    <div class="cBar" style="flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3)">เช็คมือ</span>${cb('all','ทั้งหมด')}${cb('no','○ ยังไม่เช็ค')}${cb('ok','✓ เช็คแล้ว')}${cb('chg','⚠ เปลี่ยนหลังเช็ค')}</div>
+    <div style="font-size:12.5px;margin:0 0 8px;padding:7px 10px;border-radius:8px;background:var(--surface-2)">✓ เช็คมือแล้ว (ติ๊ก "ต้นทุนครบแล้ว" ในหน้าต้นทุน · นับตั้งแต่ 1 พ.ย. 69 · เฉพาะ SO เสื้อ${OV.g!=='all'?' · '+esc(OV_G[OV.g]):''}): ${cTxt||'—'}<br><small style="color:var(--ink-3)">สี/% อัตโนมัติไม่นับว่าเช็ค · ติ๊กได้ในหน้าต้นทุนของแต่ละใบเท่านั้น</small></div>
     <div id="ovRows"></div>`;
   // พิมพ์ค้นหา = วาดเฉพาะแถว ไม่แทนที่ช่องค้นหา (เคอร์เซอร์/การพิมพ์ไทยไม่หลุด)
   const paint=()=>{const q=OV.q.trim().toLowerCase();
@@ -2603,6 +2624,7 @@ function ovList(items,pk){
   $('#ovQ').oninput=e=>{OV.q=e.target.value;OV.lim=60;paint()};
   $$('#ovListBox [data-ovf]').forEach(b=>b.onclick=()=>{OV.f=b.dataset.ovf;OV.lim=60;ovList(items,pk)});
   $$('#ovListBox [data-ovg]').forEach(b=>b.onclick=()=>{OV.g=b.dataset.ovg;OV.lim=60;ovList(items,pk)});
+  $$('#ovListBox [data-ovc]').forEach(b=>b.onclick=()=>{OV.c=b.dataset.ovc;OV.lim=60;ovList(items,pk)});
   $$('#ovListBox [data-ovs]').forEach(b=>b.onclick=()=>{OV.sort=b.dataset.ovs;paint();$$('#ovListBox [data-ovs]').forEach(x=>x.classList.toggle('on',x.dataset.ovs===OV.sort))});
   const cl=$('#ovClr');if(cl)cl.onclick=()=>{OV.sel='';OV.lim=60;ovRender()};
 }
@@ -3196,6 +3218,25 @@ let SOC_ALL=null;
 const SOC_BASIS={bill:'บิล ก่อน VAT',bill_total:'บิล (ไม่มียอดก่อน VAT)',sheet:'ยอดชีตรอจ่าย',staff:'ยอดบิลที่ทีมพิมพ์'};
 const socOk=s=>/^SO\d{6,12}$/i.test(String(s||''));
 let SOC_BOOT=(()=>{const s=new URLSearchParams(location.search).get('cost');return socOk(s)?s.toUpperCase():''})();
+// ติ๊ก "ต้นทุนครบแล้ว" = คนเช็คมือทุกใบ รวมใบที่ขึ้นเขียวอยู่แล้ว (เพชร ผ่าน GA 21 ธ.ค. 69) · สี/% อัตโนมัติไม่นับว่าเช็ค
+// ติ๊กได้เฉพาะในหน้าต้นทุน SO · ภาพรวมแสดงอย่างเดียว · เก็บที่บอทจัดซื้อ so_adj คีย์ K {ok,fp,by,at} · ยกเลิกติ๊กได้ ลงประวัติ · ลิงก์เซลไม่โหลด
+// fp = แฮชของ (ต้นทุนรวม, จำนวนบิล, ใบรอแบ่ง) ตอนติ๊ก ไม่มียอดเงิน · ตอนนี้ไม่ตรง = "มีการเปลี่ยนต้นทุนหลังเช็ค" (ติ๊กยังอยู่)
+const CHK_FROM='2026-11-01';
+const chkFp=k=>{const s=k?`${Math.round((+k.total||0)*100)}|${k.nb||0}|${k.pend||0}`:'-';let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+const chkOf=so=>{const x=PCD&&(PCD.adj||{})[so];return x&&x.K&&x.K.ok?x.K:null};
+const chkBy=s=>String(s||'').replace(/\s*\(ลิงก์ทีม\)\s*$/,'');
+const chkDM=(s,t)=>{const d=new Date(s);return isNaN(d)?'':d.getDate()+'/'+(d.getMonth()+1)+(t?' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):'')};
+const chkSt=(so,k)=>{const c=chkOf(so);return !c?'no':c.fp!==chkFp(k)?'chg':'ok'};
+// แถวเดียวกับที่ภาพรวมใช้ (ยอดตรงกับตอนเทียบ fp)
+function chkR(so){
+  for(const D of [OV.d,SOC_ALL]){if(!D)continue;const t=(D.gwTracked||[]).find(x=>x.so===so);if(t)return gwSoR(t,D.allJobs);
+    const r=(D.allOrders||[]).find(x=>x.so===so);if(r)return r;
+    const o=(D.otherSos||[]).find(x=>x.so===so);if(o)return {...o,lines:o.lines||[],jobs:[],inScreen:[],nonTee:true}}
+  return SOC.r&&SOC.r.so===so?SOC.r:null}
+function chkChip(so,k){const c=chkOf(so),st=chkSt(so,k);
+  if(st==='no')return '<span class="chkChip no" title="ยังไม่มีคนเช็คมือ · เปิดหน้าต้นทุนแล้วติ๊ก ต้นทุนครบแล้ว (สี % เป็นการคิดอัตโนมัติ ไม่นับว่าเช็ค)">○ ยังไม่เช็ค</span>';
+  return `<span class="chkChip ok" title="ติ๊ก ต้นทุนครบแล้ว โดย ${esc(chkBy(c.by))} · ${esc(chkDM(c.at,1))}">✓ เช็คแล้ว · ${esc(chkBy(c.by))} ${chkDM(c.at)}</span>`
+    +(st==='chg'?' <span class="chkChip chg" title="มีบิลผูก/แก้/แบ่งเข้าใบนี้ หรือต้นทุนเปลี่ยนหลังติ๊ก · เปิดหน้าต้นทุนแล้วเช็คใหม่">⚠ มีการเปลี่ยนต้นทุนหลังเช็ค</span>':'')}
 function soFind(so){
   for(const D of [OV.d,SOC_ALL]){const t=D&&(D.gwTracked||[]).find(x=>x.so===so);if(t)return gwSoR(t,D.allJobs)}
   for(const L of [wkData&&wkData.weekList,OV.d&&OV.d.allOrders,SOC_ALL&&SOC_ALL.allOrders]){const r=(L||[]).find(x=>x.so===so);if(r)return r}
@@ -3220,6 +3261,7 @@ async function soCostLoad(quiet){const c=pcCfg();if(!c){SOC.err='ยังต่
   catch(e){SOC.err=/fetch/i.test(String(e.message||e))?'เน็ตหลุดหรือบอทไม่ตอบ':String(e.message||e)}
   if(!quiet)soCostRender()}
 function soCostClose(fromPop){const pg=$('#soPg');if(!pg.classList.contains('on'))return;pg.classList.remove('on');document.body.classList.remove('socLock');SOC.edit=null;SOC.open='';
+  if(SOC.dirty){SOC.dirty=0;if(view==='wk'&&OV.d)ovRender()}   // ติ๊ก/แก้ในหน้าต้นทุน → ชิปในภาพรวมขึ้นทันที
   if(fromPop)return;
   if(SOC.pushed)history.back();else{const u=new URL(location.href);u.searchParams.delete('cost');history.replaceState(null,'',u.pathname+u.search)}}
 window.addEventListener('popstate',()=>{const s=new URLSearchParams(location.search).get('cost');
@@ -3229,16 +3271,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#soPg').classLis
 async function socSave(k,v){
   const r=await pcPost('/p/so-adj',{so:SOC.so,k,v});
   if(!r.ok){toast(r.error||'บันทึกไม่ได้');soCostRender();return false}
-  const A=(PCD.adj||={})[SOC.so]||={};if(r.v==null)delete A[k];else A[k]=r.v;
+  const A=(PCD.adj||={})[SOC.so]||={};if(r.v==null)delete A[k];else A[k]=r.v;SOC.dirty=1;
   soCostRender();
   const busy=PCBUSY;
   await Promise.all([soCostLoad(true),k.startsWith('B:')?pcLoad(true):null]);
   if(k.startsWith('B:')&&busy)setTimeout(()=>pcLoad(true).then(soCostRender),2500);
   soCostRender();return true}
-const socKeyTh=k=>{const m=String(k).match(/^([LFBPC]):?(.*)$/)||[];const[,t,x]=m;
+const socKeyTh=k=>{if(k==='K')return 'เช็คมือ ต้นทุนครบแล้ว';const m=String(k).match(/^([LFBPC]):?(.*)$/)||[];const[,t,x]=m;
   if(t==='L')return 'บรรทัด SO '+(+x+1);if(t==='F'){const[i,s]=x.split(':');return (s==='s'?'เสื้อสต๊อก fixed':'ค่าพิมพ์ fixed')+' บรรทัด '+(+i+1)}
   if(t==='B')return 'บิล '+x.replace(/^r/,'#').replace(/^m:/,'กรอกเอง ').replace(/^[sh]:/,'ชีต ');if(t==='P')return 'วิธีคิดค่าพิมพ์';if(t==='C')return 'ยืนยันครบ: '+(SOC_SRC_TH[x]||x);return k};
-function socLogTxt(k,v){if(!v)return 'กลับค่าเริ่มต้น';let o;try{o=JSON.parse(v)}catch(e){return ''}
+function socLogTxt(k,v){if(k==='K')return v?'ติ๊กแล้ว':'ยกเลิกติ๊ก';if(!v)return 'กลับค่าเริ่มต้น';let o;try{o=JSON.parse(v)}catch(e){return ''}
   const b=[];if(o.inc===0)b.push('ไม่นับ');if(o.inc===1)b.push('นับ');if(o.parts)b.push(o.parts.map(p=>(SRC_TH[p.src]||p.src)+' '+p.q).join(' + '));
   if(o.off)b.push('ไม่คิด');if(o.unit!=null)b.push(k.endsWith(':p')?'฿/ตำแหน่ง/ตัว แก้':'฿/ตัว แก้');if(o.q!=null)b.push('จำนวน '+o.q);if(o.pos!=null)b.push(o.pos+' ตำแหน่ง');
   if(o.role)b.push(ROLE_TH[o.role]||o.role);if(o.mode)b.push(o.mode==='fixed'?'ค่าพิมพ์ fixed':'ค่าพิมพ์จากบิล');if(o.ok)b.push('ครบแล้ว');return b.join(' · ')}
@@ -3256,7 +3298,8 @@ function soCostRender(){
   const mixTxt=['stock','sew','buy'].filter(x=>k.mix[x]).map(x=>`${k.mix[x].toLocaleString()} ${SRC_TH[x]}`);
   const mixLine=k.printed?`<div class="socMix">เสื้อในใบนี้ ${mixTxt.join(' + ')}${mixTxt.length>1?' = ':' · '}<b>${k.printed.toLocaleString()} ตัว</b> ${k.pmode==='fixed'?'พิมพ์ที่เดียวกัน (ค่าพิมพ์ fixed ก้อนเดียว)':'พิมพ์ที่เดียวกัน (ค่าพิมพ์จากบิล)'}</div>`:'';
   const lst=(a,cls,pre)=>a.length?`<ul class="socList ${cls}">${a.map(x=>`<li>${pre}${esc(x)}</li>`).join('')}</ul>`:'';
-  const sum=`<div class="socSum"><div class="socBig"><span class="k">ต้นทุนรวม (= ตัวเลขในแถว)</span><b>${pcM(k.total)}</b></div>
+  const kc=soCalc(chkR(SOC.so)||r)||k,cK=chkOf(SOC.so),cSt=chkSt(SOC.so,kc);
+  const sum=`<div style="margin:-4px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${chkChip(SOC.so,kc)}<a href="#chkBox" id="chkJump" style="font-size:12px">${cK?'ดู/แก้การเช็คมือ ↓':'เช็คครบแล้ว? ไปติ๊กท้ายหน้า ↓'}</a></div><div class="socSum"><div class="socBig"><span class="k">ต้นทุนรวม (= ตัวเลขในแถว)</span><b>${pcM(k.total)}</b></div>
     <div class="socBig"><span class="k">% ต้นทุน</span>${r.gw?gwChip(k):cpChip(k)}</div>
     <div class="socBig"><span class="k">ต่อตัว${qAll?' ('+qAll.toLocaleString()+' ตัว)':''}</span><b>${qAll&&k.total?pcM(k.total/qAll):'—'}</b></div>
     <div><span class="k">มูลค่า${r.gw?'เสื้อ':' SO'}ที่นับ ก่อน VAT</span>${pcM(k.val)}<br><small>${k.lines.length?(k.allIn?'ทุกบรรทัด ('+k.lines.length+')':'นับ '+nIn+' จาก '+k.lines.length+' บรรทัด'):'ทั้งใบ'}</small></div>
@@ -3357,8 +3400,16 @@ function soCostRender(){
     <div class="socScroll"><table class="pcTbl"><tbody>${srcs.map(x=>{const m=[...k.M[x]],ok=!!(A['C:'+x]&&A['C:'+x].ok);
       return `<tr><td><b>${SOC_SRC_TH[x]}</b><br><small>${x==='print'?k.printed.toLocaleString():k.mix[x].toLocaleString()} ตัว</small></td><td>${m.length?(ok?'<span class="pcPill info">ทีมยืนยันว่าครบ</span><br><small>'+m.map(esc).join('<br>')+'</small>':'<span class="cMiss" style="margin:0">⚠ '+m.map(esc).join('<br>⚠ ')+'</span>'):'✓ '+esc(okTxt[x])}</td>
         <td class="socAct"><label class="socChk"><input type="checkbox" data-cok="${x}"${ok?' checked':''}> ยืนยันว่าครบแล้ว</label>${by('C:'+x)?'<br>'+by('C:'+x):''}</td></tr>`}).join('')}</tbody></table></div>`:'';
+  // 6) เช็คมือ: ขั้นสุดท้ายของทุกกรณีใน playbook
+  const pcc=pcCfg(),who=pcc&&!pcc.team?pcc.name:(cfg.who||'');
+  const chkH=`<h3 class="pcH" style="margin-top:18px">${srcs.length?'6':'5'} · เช็คมือว่าต้นทุนครบแล้ว</h3>
+    <div class="chkBox ${cSt}" id="chkBox"><label class="chkBig"><input type="checkbox" id="chkK"${cK?' checked':''}> ต้นทุนครบแล้ว</label>
+    <div class="chkWho">${cK?`<b>✓ เช็คแล้ว · ${esc(chkBy(cK.by))} · ${esc(chkDM(cK.at,1))}</b>`:`<b>ยังไม่เช็ค</b> · คนติ๊ก ${who?'<b>'+esc(who)+'</b>':'<span class="cMiss" style="margin:0">ยังไม่เลือกชื่อ (⚙)</span>'}`}</div>
+    ${cSt==='chg'?`<div class="chkWho" style="color:var(--warn-ink)"><b>⚠ มีการเปลี่ยนต้นทุนหลังเช็ค</b> (บิลผูก/แก้/แบ่งเข้าใบนี้ หรือยอดเปลี่ยน) · ดูใหม่แล้วกด <button class="btn2 socMini" id="chkRe">เช็คใหม่แล้ว ยืนยันอีกครั้ง</button></div>`:''}
+    ${kc&&kc.miss.length&&!cK?`<div class="chkWho" style="color:var(--warn-ink)">ระบบยังเห็นรายการไม่ครบ ${kc.miss.length} ข้อ (ดู ⚠ ด้านบน) · ติ๊กได้ถ้าเช็คแล้วว่าครบจริง</div>`:''}
+    <small>สี/% ต้นทุนเป็นการคิดอัตโนมัติ ไม่นับว่าเช็คแล้ว · ทุกใบต้องมีคนเปิดหน้านี้ ดูบรรทัด SO, ต้นทุน fixed, บิล ให้ครบตาม playbook แล้วติ๊กเอง · ยกเลิกติ๊กได้ (ลงประวัติ) · ถ้ามีบิลเข้า/แก้หลังติ๊ก ติ๊กยังอยู่แต่จะขึ้นเตือน · เซลไม่เห็นส่วนนี้</small></div>`;
   const logH=d&&d.log&&d.log.length?`<details class="socLog"><summary>ประวัติการแก้ในหน้านี้ (${d.log.length})</summary><ul>${d.log.map(x=>`<li>${pcT(x.at)} · <b>${esc(x.by||'')}</b> · ${esc(socKeyTh(x.k))}: ${esc(socLogTxt(x.k,x.v))}</li>`).join('')}</ul></details>`:'';
-  B.innerHTML=hd+sum+lines+fixedH+billsH+manH+compH+logH+`<div class="pcSub" style="margin-top:14px">% ต้นทุน = ต้นทุนรวม ÷ มูลค่า${r.gw?'เสื้อ':' SO'}ที่นับ (ก่อน VAT) · เขียว ≤${CP_Y}% · เหลือง ${CP_Y}–${CP_R}% · แดง >${CP_R}% · เทา "≥" = ต้นทุนยังไม่ครบ</div>`;
+  B.innerHTML=hd+sum+lines+fixedH+billsH+manH+compH+chkH+logH+`<div class="pcSub" style="margin-top:14px">% ต้นทุน = ต้นทุนรวม ÷ มูลค่า${r.gw?'เสื้อ':' SO'}ที่นับ (ก่อน VAT) · เขียว ≤${CP_Y}% · เหลือง ${CP_Y}–${CP_R}% · แดง >${CP_R}% · เทา "≥" = ต้นทุนยังไม่ครบ</div>`;
   wire0();const re=$('#socRe');if(re)re.onclick=()=>soCostLoad();
   // บรรทัด SO
   $$('#soBox [data-linc]').forEach(cb=>cb.onchange=()=>{const l=k.lines.find(x=>x.i===+cb.dataset.linc),a=A['L:'+l.i]||{},def=!!SOC_DEF_INC(l);
@@ -3393,6 +3444,15 @@ function soCostRender(){
   $$('#soBox [data-bauto]').forEach(b=>b.onclick=()=>{const key='B:'+b.dataset.bauto,v={...(A[key]||{})};delete v.role;socSave(key,Object.keys(v).length?v:null)});
   $$('#soBox [data-supgo]').forEach(a=>a.onclick=e=>{e.preventDefault();supGo(a.dataset.supgo)});
   $$('#soBox [data-cok]').forEach(cb=>cb.onchange=()=>socSave('C:'+cb.dataset.cok,cb.checked?{ok:1}:null));
+  // เช็คมือ: fp คิดจากแถวเดียวกับภาพรวม (ถ้ายังไม่มีข้อมูลทุกใบ โหลดก่อน)
+  const chkPut=async on=>{if(on){if(!OV.d&&!SOC_ALL)await soFindLoad();const kk=soCalc(chkR(SOC.so)||SOC.r);
+      if(!kk){toast('ยังคิดต้นทุนของใบนี้ไม่ได้ ลองใหม่');return soCostRender()}
+      return socSave('K',{ok:1,fp:chkFp(kk)})}
+    if(!confirm('ยกเลิกติ๊ก "ต้นทุนครบแล้ว" ของ '+SOC.so+' ? (ลงประวัติ)'))return soCostRender();
+    return socSave('K',null)};
+  const ck=$('#chkK');if(ck)ck.onchange=()=>chkPut(ck.checked);
+  const cr=$('#chkRe');if(cr)cr.onclick=()=>chkPut(true);
+  const cj=$('#chkJump');if(cj)cj.onclick=e=>{e.preventDefault();const b=$('#chkBox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})};
   $$('#soBox [data-pcgo]').forEach(r=>r.onclick=()=>{soCostClose();setTimeout(()=>pcGo(+r.dataset.pcgo),50)});
   $$('#soBox [data-gwv]').forEach(b=>b.onclick=()=>{soCostClose();setTimeout(()=>openCost(b.dataset.gwv),50)});
   if(!d)return;
